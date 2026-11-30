@@ -1,0 +1,16 @@
+﻿# Local data and secrets
+.env
+.env.*
+!.env.example
+*.csv
+
+# Build output and dependencies
+node_modules/
+dist/
+target/
+
+# Local tooling and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: trackinv-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: trackinv
+      POSTGRES_USER: trackinv
+      POSTGRES_PASSWORD: trackinv_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - trackinv_data:/var/lib/postgresql/data
+
+volumes:
+  trackinv_data:
