@@ -27,19 +27,21 @@ public class PortfolioAnalysisService {
     private final AssetRepository assetRepository;
     private final InvestmentTransactionRepository transactionRepository;
     private final MarketDataService marketDataService;
+    private final PortfolioContext portfolioContext;
 
     public PortfolioAnalysisService(AssetRepository assetRepository,
                                     InvestmentTransactionRepository transactionRepository,
-                                    MarketDataService marketDataService) {
+                                    MarketDataService marketDataService, PortfolioContext portfolioContext) {
         this.assetRepository = assetRepository;
         this.transactionRepository = transactionRepository;
         this.marketDataService = marketDataService;
+        this.portfolioContext = portfolioContext;
     }
 
     public PortfolioAnalysisResponse getAnalysis() {
         Map<Long, Position> positions = new LinkedHashMap<>();
-        assetRepository.findAll().forEach(asset -> positions.put(asset.getId(), new Position(asset)));
-        for (InvestmentTransaction transaction : transactionRepository.findAllWithAsset()) {
+        assetRepository.findAllByPortfolioId(portfolioContext.id()).forEach(asset -> positions.put(asset.getId(), new Position(asset)));
+        for (InvestmentTransaction transaction : transactionRepository.findAllWithAssetByPortfolioId(portfolioContext.id())) {
             Position position = positions.get(transaction.getAsset().getId());
             if (position != null) position.add(transaction);
         }
@@ -67,12 +69,16 @@ public class PortfolioAnalysisService {
     private PortfolioAnalysisResponse.PositionAnalysis valuePosition(Position position) {
         BigDecimal estimatedUnitPrice = null;
         BigDecimal marketValue = ZERO;
+        LocalDate priceDate = null;
+        List<String> valuationWarnings = List.of();
         boolean valued = position.quantity.signum() <= 0 && position.quantityComplete;
         if (position.quantity.signum() > 0 && position.asset.getMarketSymbol() != null
                 && !position.asset.getMarketSymbol().isBlank() && position.quantityComplete) {
             try {
                 MarketHistoryResponse history = marketDataService.getHistoryForValuation(
                         position.asset.getId(), position.asset.getCurrency());
+                priceDate = history.latestDate();
+                valuationWarnings = history.warnings();
                 EstimatedValuation estimate = estimateFromReference(position, history);
                 if (estimate != null) {
                     estimatedUnitPrice = estimate.unitPrice();
@@ -89,7 +95,7 @@ public class PortfolioAnalysisService {
                 position.asset.getAssetType().name(), position.asset.getPlatform(), position.asset.getCurrency(),
                 position.quantity, estimatedUnitPrice, marketValue, position.purchases, position.saleProceeds,
                 position.dividends, position.fees, gainLoss, valued, position.estimatedAmountsIncluded,
-                position.quantityComplete);
+                position.quantityComplete, priceDate, valuationWarnings);
     }
 
     /**

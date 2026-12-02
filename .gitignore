@@ -3,6 +3,8 @@
 .env.*
 !.env.example
 *.csv
+*.xls
+*.xlsx
 
 # Build output and dependencies
 node_modules/

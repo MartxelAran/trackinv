@@ -1,9 +1,11 @@
+import PageHeading from '../components/PageHeading'
 
 import { useEffect, useMemo, useState } from 'react'
 import { AlertCircle, LoaderCircle, Search } from 'lucide-react'
 import { getAssets, getTransactions } from '../services/portfolioService'
 import { getImportErrorMessage } from '../services/importService'
 import type { Asset, InvestmentTransaction, InvestmentTransactionType } from '../types/portfolio'
+import TransactionEditor from '../components/portfolio/TransactionEditor'
 
 const typeLabels: Record<InvestmentTransactionType, string> = {
   BUY: 'Compra',
@@ -31,6 +33,8 @@ export default function Transactions() {
   const [platformFilter, setPlatformFilter] = useState('ALL')
   const [amountFilter, setAmountFilter] = useState<'ALL' | 'ESTIMATED' | 'FINAL'>('ALL')
   const [page, setPage] = useState(1)
+  const [editing, setEditing] = useState<{ id: number; mode: 'EDIT' | 'DELETE' } | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
 
   useEffect(() => {
     let active = true
@@ -51,7 +55,7 @@ export default function Transactions() {
   }, [])
 
   const currencyByAsset = new Map(assets.map((asset) => [asset.id, asset.currency]))
-  const platformByAsset = new Map(assets.map((asset) => [asset.id, asset.platform]))
+  const platformByAsset = useMemo(() => new Map(assets.map((asset) => [asset.id, asset.platform])), [assets])
   const platforms = useMemo(() => [...new Set(assets.map((asset) => asset.platform))].sort(), [assets])
   const filteredTransactions = useMemo(() => {
     const normalizedSearch = search.trim().toLowerCase()
@@ -66,18 +70,19 @@ export default function Transactions() {
       const matchesAmount = amountFilter === 'ALL'
         || (amountFilter === 'ESTIMATED' ? transaction.totalAmountEstimated : !transaction.totalAmountEstimated)
       return matchesSearch && matchesType && matchesPlatform && matchesAmount
-    })
+    }).sort((a, b) => `${b.date}T${b.time}`.localeCompare(`${a.date}T${a.time}`) || b.id - a.id)
   }, [amountFilter, platformByAsset, platformFilter, search, transactions, typeFilter])
   const pageCount = Math.max(1, Math.ceil(filteredTransactions.length / PAGE_SIZE))
   const visibleTransactions = filteredTransactions.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+  function actions(id: number) {
+    return <div className="flex gap-2"><button onClick={() => setEditing({ id, mode: 'EDIT' })} aria-label={`Editar operación ${id}`} className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-600 hover:bg-slate-50">Editar</button><button onClick={() => setEditing({ id, mode: 'DELETE' })} aria-label={`Eliminar operación ${id}`} className="rounded-lg border border-red-100 px-2.5 py-1.5 text-xs text-red-700 hover:bg-red-50">Eliminar</button></div>
+  }
 
   return (
-    <main className="space-y-6 p-8">
-      <div>
-        <h2 className="text-xl font-bold text-slate-900">Historial de operaciones</h2>
-        <p className="mt-1 text-sm text-slate-500">Operaciones guardadas en la cartera, ordenadas por fecha y hora.</p>
-      </div>
+    <main className="page-shell">
+      <PageHeading eyebrow="ACTIVIDAD" title="Historial de operaciones" description="Revisa cada movimiento y mantén tu historial al día." />
 
+      {notice && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
       {error && (
         <div role="alert" className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
           <AlertCircle className="mt-0.5 shrink-0" size={18} />
@@ -87,7 +92,7 @@ export default function Transactions() {
       {loading && <p className="flex items-center gap-2 text-sm text-slate-500"><LoaderCircle className="animate-spin" size={16} /> Cargando operaciones…</p>}
 
       {!loading && !error && transactions.length === 0 && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center">
+        <div className="surface p-8 text-center">
           <p className="font-semibold text-slate-800">No hay operaciones registradas</p>
           <p className="mt-2 text-sm text-slate-500">Cuando importes o registres operaciones, aparecerán aquí.</p>
         </div>
@@ -101,7 +106,7 @@ export default function Transactions() {
             <CountCard label="Importes estimados" value={transactions.filter((transaction) => transaction.totalAmountEstimated).length} />
           </section>
 
-          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          <section className="overflow-hidden surface">
             <div className="grid gap-3 border-b border-slate-100 p-4 sm:grid-cols-2 xl:grid-cols-4">
               <label className="relative block sm:col-span-2 xl:col-span-1">
                 <span className="sr-only">Buscar operaciones</span>
@@ -171,6 +176,7 @@ export default function Transactions() {
                           <Detail label="Comisión" value={formatMoney(transaction.fees, currency)} />
                           <Detail label="Impuestos" value={formatMoney(transaction.taxes, currency)} />
                         </div>
+                        {actions(transaction.id)}
                       </article>
                     )
                   })}
@@ -188,6 +194,7 @@ export default function Transactions() {
                         <th className="px-4 py-3 text-right font-medium">Comisión</th>
                         <th className="px-4 py-3 text-right font-medium">Impuestos</th>
                         <th className="px-4 py-3 text-right font-medium">Importe</th>
+                        <th className="px-4 py-3 font-medium">Acciones</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -215,6 +222,7 @@ export default function Transactions() {
                               <div>{formatMoney(transaction.totalAmount, currency)}</div>
                               {transaction.totalAmountEstimated && <div className="mt-1 text-xs font-normal text-amber-700">Estimado</div>}
                             </td>
+                            <td className="px-4 py-4">{actions(transaction.id)}</td>
                           </tr>
                         )
                       })}
@@ -234,6 +242,10 @@ export default function Transactions() {
           </section>
         </>
       )}
+      {editing && <TransactionEditor key={`${editing.id}:${editing.mode}`} {...editing} assets={assets}
+        onClose={() => setEditing(null)}
+        onSaved={updated => { setTransactions(current => current.map(row => row.id === updated.id ? updated : row)); setPage(1); setEditing(null); setNotice('Operación actualizada. Las posiciones se recalculan a partir del historial.') }}
+        onDeleted={id => { setTransactions(current => current.filter(row => row.id !== id)); setPage(1); setEditing(null); setNotice('Operación eliminada. Las posiciones se recalculan a partir del historial.') }} />}
     </main>
   )
 }

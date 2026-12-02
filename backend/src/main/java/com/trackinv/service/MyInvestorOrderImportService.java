@@ -44,11 +44,13 @@ public class MyInvestorOrderImportService {
 
     private final AssetRepository assetRepository;
     private final InvestmentTransactionRepository transactionRepository;
+    private final PortfolioContext portfolioContext;
 
     public MyInvestorOrderImportService(AssetRepository assetRepository,
-                                       InvestmentTransactionRepository transactionRepository) {
+                                       InvestmentTransactionRepository transactionRepository, PortfolioContext portfolioContext) {
         this.assetRepository = assetRepository;
         this.transactionRepository = transactionRepository;
+        this.portfolioContext = portfolioContext;
     }
 
     @Transactional(readOnly = true)
@@ -95,6 +97,7 @@ public class MyInvestorOrderImportService {
     }
 
     private ParsedFile parse(MultipartFile file) {
+        portfolioContext.id();
         if (file == null || file.isEmpty()) {
             throw badRequest("Select a non-empty CSV file");
         }
@@ -153,7 +156,8 @@ public class MyInvestorOrderImportService {
         String status = safeValue(values, columns, "estado");
         String isin = safeValue(values, columns, "isin").toUpperCase(Locale.ROOT);
         String orderDateText = safeValue(values, columns, "fecha de la orden");
-        String importReference = sha256((fileHash + ":" + rowNumber).getBytes(StandardCharsets.UTF_8));
+        String legacyReference = sha256((fileHash + ":" + rowNumber).getBytes(StandardCharsets.UTF_8));
+        String importReference = portfolioContext.importReference(legacyReference);
 
         try {
             if (!COMPLETED_STATUS.equalsIgnoreCase(status)) {
@@ -187,9 +191,10 @@ public class MyInvestorOrderImportService {
                 .setScale(2, RoundingMode.HALF_UP);
         BigDecimal quantity = parseNumber(value(values, columns, "nº de participaciones"));
         Asset asset = assetRepository
-                .findByIdentifierIgnoreCaseAndPlatformIgnoreCase(isin, PLATFORM)
+                .findByIdentifierIgnoreCaseAndPlatformIgnoreCaseAndPortfolioId(isin, PLATFORM, portfolioContext.id())
                 .orElse(null);
-        boolean alreadyImported = transactionRepository.existsByImportReference(importReference);
+        boolean alreadyImported = transactionRepository.existsByImportReferenceInAndAssetPortfolioId(
+                List.of(importReference, legacyReference), portfolioContext.id());
         String message = null;
         if (alreadyImported) {
             message = "Esta fila ya se había importado";

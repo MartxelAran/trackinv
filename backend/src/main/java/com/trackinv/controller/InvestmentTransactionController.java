@@ -1,7 +1,10 @@
 package com.trackinv.controller;
 
 import com.trackinv.dto.TransactionRequest;
+import com.trackinv.dto.TransactionPreviewResponse;
 import com.trackinv.dto.TransactionResponse;
+import com.trackinv.dto.TransactionEditDetails;
+import com.trackinv.dto.TransactionEditPreview;
 import com.trackinv.service.InvestmentTransactionService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -53,10 +56,23 @@ public class InvestmentTransactionController {
         return ResponseEntity.created(location).body(created);
     }
 
+    @PostMapping("/preview")
+    public TransactionPreviewResponse preview(@Valid @RequestBody TransactionRequest request) {
+        return TransactionPreviewResponse.from(transactionService.preview(request));
+    }
+
     @PutMapping("/{id}")
     public TransactionResponse update(@PathVariable Long id,
                                       @Valid @RequestBody TransactionRequest request) {
         return transactionService.update(id, request);
+    }
+
+    @GetMapping("/{id}/details")
+    public TransactionEditDetails details(@PathVariable Long id) { return transactionService.editDetails(id); }
+
+    @PostMapping("/{id}/preview")
+    public TransactionEditPreview previewUpdate(@PathVariable Long id, @Valid @RequestBody TransactionRequest request) {
+        return transactionService.previewUpdate(id, request);
     }
 
     @DeleteMapping("/{id}")

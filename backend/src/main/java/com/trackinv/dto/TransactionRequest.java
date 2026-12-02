@@ -25,6 +25,13 @@ public record TransactionRequest(
         @Digits(integer = 18, fraction = 2) BigDecimal taxes,
         @DecimalMin(value = "0", inclusive = false)
         @Digits(integer = 18, fraction = 2) BigDecimal amount,
-        @Size(max = 1000) String notes
+        @Size(max = 1000) String notes,
+        Boolean totalAmountEstimated,
+        Boolean dateIsOrderDate
 ) {
+    public TransactionRequest(Long assetId, com.trackinv.model.TransactionType type, LocalDate date, LocalTime time,
+                              BigDecimal quantity, BigDecimal unitPrice, BigDecimal fees, BigDecimal taxes,
+                              BigDecimal amount, String notes) {
+        this(assetId, type, date, time, quantity, unitPrice, fees, taxes, amount, notes, null, null);
+    }
 }

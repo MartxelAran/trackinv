@@ -3,6 +3,7 @@ package com.trackinv.model;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.math.BigDecimal;
 
 @Entity
 @Table(name = "assets")
@@ -11,6 +12,14 @@ public class Asset {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    // Nullable only while legacy data awaits explicit ownership during initial setup.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "portfolio_id")
+    private Portfolio portfolio;
+
+    public Portfolio getPortfolio() { return portfolio; }
+    public void setPortfolio(Portfolio portfolio) { this.portfolio = portfolio; }
 
     @Column(nullable = false)
     private String name;
@@ -32,6 +41,12 @@ public class Asset {
 
     @Column(nullable = false, length = 3)
     private String currency = "EUR";
+
+    @Column(precision = 5, scale = 2)
+    private BigDecimal targetWeight;
+
+    public BigDecimal getTargetWeight() { return targetWeight; }
+    public void setTargetWeight(BigDecimal value) { targetWeight = value; }
 
     private LocalDateTime createdAt;
 

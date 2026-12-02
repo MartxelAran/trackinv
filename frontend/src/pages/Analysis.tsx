@@ -1,3 +1,4 @@
+import PageHeading from '../components/PageHeading'
 import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, ChartNoAxesCombined, CircleHelp, Coins, PieChart, Wallet } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -34,12 +35,9 @@ export default function Analysis() {
   const valuationAvailable = !!totals && totals.unvaluedPositions === 0 && totals.quantitiesComplete
 
   return (
-    <main className="space-y-6 p-5 sm:p-8">
+    <main className="page-shell">
       <section className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold text-slate-900">Análisis de inversiones</h2>
-          <p className="mt-1 text-sm text-slate-500">Valoración actual, rendimiento acumulado y distribución de cartera.</p>
-        </div>
+        <PageHeading eyebrow="LA VISIÓN COMPLETA" title="Análisis de inversiones" description="Valoración, rendimiento y distribución. Con el contexto que necesitas." />
         {!!analysis?.currencies.length && (
           <label className="flex items-center gap-2 text-sm text-slate-600">
             Divisa
@@ -52,7 +50,7 @@ export default function Analysis() {
 
       {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">No se pudo cargar el análisis: {error}</div>}
       {loading ? <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[0, 1, 2, 3].map((item) => <div key={item} className="h-32 animate-pulse rounded-2xl bg-white" />)}</div>
-        : !analysis?.currencies.length ? <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">Añade activos y operaciones para ver el análisis de cartera.</div>
+        : !analysis?.currencies.length ? <div className="surface p-8 text-center text-sm text-slate-500">Añade activos y operaciones para ver el análisis de cartera.</div>
           : <>
             {totals && <>
               <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -78,7 +76,7 @@ export default function Analysis() {
                 <Breakdown title="Distribución por plataforma" rows={analysis.byPlatform.filter((row) => row.currency === currency)} currency={currency} />
               </section>
 
-              <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+              <section className="overflow-hidden surface">
                 <div className="border-b border-slate-100 px-5 py-4 sm:px-6">
                   <h3 className="font-semibold text-slate-900">Rendimiento por activo</h3>
                   <p className="mt-1 text-sm text-slate-500">Valor estimado según la referencia de mercado, capital aportado y resultado acumulado en {currency}.</p>
@@ -109,7 +107,7 @@ export default function Analysis() {
 }
 
 function Metric({ title, value, detail, icon, positive }: { title: string; value: string; detail: string; icon: React.ReactNode; positive?: boolean }) {
-  return <article className="rounded-2xl border border-slate-200 bg-white p-5">
+  return <article className="surface p-5">
     <div className="flex items-start justify-between gap-3"><div><p className="text-sm text-slate-500">{title}</p><p className={`mt-2 text-2xl font-bold tabular-nums ${positive === undefined ? 'text-slate-900' : positive ? 'text-emerald-700' : 'text-rose-700'}`}>{value}</p></div><div className="rounded-xl bg-emerald-50 p-2.5 text-emerald-700">{icon}</div></div>
     <p className="mt-3 text-xs text-slate-500">{detail}</p>
   </article>
@@ -117,7 +115,7 @@ function Metric({ title, value, detail, icon, positive }: { title: string; value
 
 function Breakdown({ title, rows, currency }: { title: string; rows: { category: string; marketValue: number; portfolioWeightPercent: number }[]; currency: string }) {
   const sorted = [...rows].sort((a, b) => b.marketValue - a.marketValue)
-  return <article className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+  return <article className="surface p-5 sm:p-6">
     <h3 className="font-semibold text-slate-900">{title}</h3>
     <p className="mt-1 text-xs text-slate-500">Proporción del patrimonio valorado en {currency}</p>
     {sorted.length === 0 ? <p className="mt-6 text-sm text-slate-500">Sin posiciones valoradas para esta divisa.</p> : <div className="mt-6 space-y-5">{sorted.map((row) => <div key={row.category}>

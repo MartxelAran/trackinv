@@ -45,11 +45,13 @@ public class TradeRepublicImportService {
 
     private final AssetRepository assetRepository;
     private final InvestmentTransactionRepository transactionRepository;
+    private final PortfolioContext portfolioContext;
 
     public TradeRepublicImportService(AssetRepository assetRepository,
-                                     InvestmentTransactionRepository transactionRepository) {
+                                     InvestmentTransactionRepository transactionRepository, PortfolioContext portfolioContext) {
         this.assetRepository = assetRepository;
         this.transactionRepository = transactionRepository;
+        this.portfolioContext = portfolioContext;
     }
 
     @Transactional(readOnly = true)
@@ -117,6 +119,7 @@ public class TradeRepublicImportService {
     }
 
     private ParsedFile parse(MultipartFile file) {
+        portfolioContext.id();
         if (file == null || file.isEmpty()) {
             throw badRequest("Selecciona un CSV de Trade Republic no vacío");
         }
@@ -176,7 +179,8 @@ public class TradeRepublicImportService {
     private ParsedPurchase parsePurchase(int rowNumber, List<String> row,
                                          Map<String, Integer> columns) {
         String transactionId = safeValue(row, columns, "transaction_id");
-        String importReference = "tr:" + sha256(transactionId.getBytes(StandardCharsets.UTF_8)).substring(0, 48);
+        String legacyReference = "tr:" + sha256(transactionId.getBytes(StandardCharsets.UTF_8)).substring(0, 48);
+        String importReference = portfolioContext.importReference(legacyReference);
         try {
             String assetClass = value(row, columns, "asset_class").toUpperCase(Locale.ROOT);
             AssetType type = AssetType.valueOf(assetClass);
@@ -211,8 +215,9 @@ public class TradeRepublicImportService {
             ZonedDateTime dateTime = Instant.parse(value(row, columns, "datetime"))
                     .atZone(DISPLAY_ZONE);
             Optional<Asset> asset = assetRepository
-                    .findByIdentifierIgnoreCaseAndPlatformIgnoreCase(identifier, PLATFORM);
-            boolean alreadyImported = transactionRepository.existsByImportReference(importReference);
+                    .findByIdentifierIgnoreCaseAndPlatformIgnoreCaseAndPortfolioId(identifier, PLATFORM, portfolioContext.id());
+            boolean alreadyImported = transactionRepository.existsByImportReferenceInAndAssetPortfolioId(
+                    List.of(importReference, legacyReference), portfolioContext.id());
             String message = alreadyImported ? "Esta operación ya se había importado" : null;
             BigDecimal totalAmount = calculatedGross.add(fees).add(taxes).setScale(2, RoundingMode.HALF_UP);
 
@@ -229,6 +234,7 @@ public class TradeRepublicImportService {
 
     private Asset createAsset(ParsedPurchase purchase) {
         Asset asset = new Asset();
+        asset.setPortfolio(portfolioContext.portfolio());
         asset.setName(purchase.name());
         asset.setIdentifier(purchase.identifier());
         asset.setAssetType(purchase.assetType());

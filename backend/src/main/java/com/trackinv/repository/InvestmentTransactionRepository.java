@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface InvestmentTransactionRepository
         extends JpaRepository<InvestmentTransaction, Long> {
@@ -21,5 +22,12 @@ public interface InvestmentTransactionRepository
 
     boolean existsByAssetId(Long assetId);
 
-    boolean existsByImportReference(String importReference);
+    boolean existsByImportReferenceInAndAssetPortfolioId(List<String> importReferences, Long portfolioId);
+
+    Optional<InvestmentTransaction> findByIdAndAssetPortfolioId(Long id, Long portfolioId);
+
+    List<InvestmentTransaction> findAllByAssetPortfolioIdOrderByDateDescTimeDescIdDesc(Long portfolioId);
+
+    @Query("select transaction from InvestmentTransaction transaction join fetch transaction.asset asset where asset.portfolio.id = :portfolioId")
+    List<InvestmentTransaction> findAllWithAssetByPortfolioId(Long portfolioId);
 }

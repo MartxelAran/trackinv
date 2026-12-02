@@ -2,6 +2,7 @@ package com.trackinv.dto;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.time.LocalDate;
 
 public record PortfolioAnalysisResponse(
         List<CurrencySummary> currencies,
@@ -40,7 +41,9 @@ public record PortfolioAnalysisResponse(
             BigDecimal gainLoss,
             boolean valued,
             boolean estimatedAmountsIncluded,
-            boolean quantityComplete
+            boolean quantityComplete,
+            LocalDate priceDate,
+            List<String> valuationWarnings
     ) { }
 
     public record Breakdown(String currency, String category, BigDecimal marketValue, BigDecimal portfolioWeightPercent) { }

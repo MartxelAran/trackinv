@@ -17,16 +17,21 @@ public class AssetService {
 
     private final AssetRepository assetRepository;
     private final InvestmentTransactionRepository transactionRepository;
+    private final PortfolioContext portfolioContext;
+    private final MarketDataService marketData;
 
     public AssetService(AssetRepository assetRepository,
-                        InvestmentTransactionRepository transactionRepository) {
+                        InvestmentTransactionRepository transactionRepository, PortfolioContext portfolioContext,
+                        MarketDataService marketData) {
         this.assetRepository = assetRepository;
         this.transactionRepository = transactionRepository;
+        this.portfolioContext = portfolioContext;
+        this.marketData = marketData;
     }
 
     @Transactional(readOnly = true)
     public List<AssetResponse> findAll() {
-        return assetRepository.findAll().stream().map(this::toResponse).toList();
+        return assetRepository.findAllByPortfolioId(portfolioContext.id()).stream().map(this::toResponse).toList();
     }
 
     @Transactional(readOnly = true)
@@ -37,6 +42,7 @@ public class AssetService {
     @Transactional
     public AssetResponse create(AssetRequest request) {
         Asset asset = new Asset();
+        asset.setPortfolio(portfolioContext.portfolio());
         apply(request, asset);
         return toResponse(assetRepository.save(asset));
     }
@@ -61,15 +67,20 @@ public class AssetService {
     }
 
     private Asset getAsset(Long id) {
-        return assetRepository.findById(id).orElseThrow(() ->
+        return assetRepository.findByIdAndPortfolioId(id, portfolioContext.id()).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Asset not found"));
     }
 
     private void apply(AssetRequest request, Asset asset) {
+        String reference = request.marketSymbol() == null || request.marketSymbol().isBlank()
+                ? null : request.marketSymbol().trim().toUpperCase(java.util.Locale.ROOT);
+        if (reference != null && !reference.equalsIgnoreCase(asset.getMarketSymbol())) {
+            // Validate before modifying the managed entity, preserving the previous reference on failure.
+            marketData.checkReference(reference, request.currency());
+        }
         asset.setName(request.name().trim());
         asset.setIdentifier(request.identifier() == null ? null : request.identifier().trim());
-        asset.setMarketSymbol(request.marketSymbol() == null || request.marketSymbol().isBlank()
-                ? null : request.marketSymbol().trim());
+        asset.setMarketSymbol(reference);
         asset.setAssetType(request.assetType());
         asset.setPlatform(request.platform().trim());
         asset.setCurrency(request.currency());

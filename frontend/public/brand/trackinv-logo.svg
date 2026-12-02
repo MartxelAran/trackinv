@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="304" height="96" viewBox="0 0 304 96" fill="none" role="img" aria-labelledby="title description">
+  <title id="title">Trackinv</title>
+  <desc id="description">Marca de Trackinv: una T geométrica con un pliegue verde menta, acompañada por el nombre.</desc>
+  <g transform="translate(16 16)">
+    <rect width="64" height="64" rx="18" fill="#12654D"/>
+    <path d="M18 16H46C47.1046 16 48 16.8954 48 18V22C48 23.1046 47.1046 24 46 24H36V46C36 47.1046 35.1046 48 34 48H30C28.8954 48 28 47.1046 28 46V24H18C16.8954 24 16 23.1046 16 22V18C16 16.8954 16.8954 16 18 16Z" fill="#F5FBF7"/>
+    <path d="M40 16H46C47.1046 16 48 16.8954 48 18V22C48 23.1046 47.1046 24 46 24H32L40 16Z" fill="#79C9A7"/>
+  </g>
+  <text x="96" y="61" fill="#172F29" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="40" font-weight="700" letter-spacing="-1.4">Trackinv<tspan fill="#209A75">.</tspan></text>
+</svg>

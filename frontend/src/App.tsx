@@ -2,26 +2,47 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 
 import MainLayout from './layouts/MainLayout'
-import Dashboard from './pages/Dashboard'
-import Portfolio from './pages/Portfolio'
-import Transactions from './pages/Transactions'
-import Analysis from './pages/Analysis'
-import Import from './pages/Import'
+import Login from './pages/Login'
+import WorkspaceProvider from './contexts/WorkspaceProvider'
+import { useWorkspace } from './contexts/WorkspaceContext'
+import { LoaderCircle } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { lazy } from 'react'
+
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const Portfolio = lazy(() => import('./pages/Portfolio'))
+const Transactions = lazy(() => import('./pages/Transactions'))
+const Analysis = lazy(() => import('./pages/Analysis'))
+const Import = lazy(() => import('./pages/Import'))
+const Planning = lazy(() => import('./pages/Planning'))
+const Contributions = lazy(() => import('./pages/Contributions'))
+const MarketStatus = lazy(() => import('./pages/MarketStatus'))
+
+function WorkspaceGate({ children }: { children: ReactNode }) {
+  const { loading, error, user, retry } = useWorkspace()
+  if (loading) return <main className="flex min-h-screen items-center justify-center gap-2 bg-slate-50 text-sm text-slate-500"><LoaderCircle size={19} className="animate-spin" />Cargando tu espacio…</main>
+  if (error) return <main className="flex min-h-screen items-center justify-center bg-slate-50 p-6"><div role="alert" className="max-w-lg rounded-2xl border border-red-200 bg-white p-8"><h1 className="font-semibold text-slate-900">No se ha podido abrir Trackinv</h1><p className="mt-3 text-sm text-red-800">{error}</p><button type="button" onClick={retry} className="mt-5 rounded-lg bg-slate-900 px-4 py-2 text-sm text-white">Volver a intentar</button></div></main>
+  return user ? children : <Login />
+}
 
 function App() {
   return (
-    <BrowserRouter>
+    <WorkspaceProvider><BrowserRouter><WorkspaceGate>
       <Routes>
         <Route element={<MainLayout />}>
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/login" element={<Navigate to="/dashboard" replace />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/portfolio" element={<Portfolio />} />
           <Route path="/transactions" element={<Transactions />} />
           <Route path="/analysis" element={<Analysis />} />
+          <Route path="/planning" element={<Planning />} />
+          <Route path="/contributions" element={<Contributions />} />
+          <Route path="/market-status" element={<MarketStatus />} />
           <Route path="/import" element={<Import />} />
         </Route>
       </Routes>
-    </BrowserRouter>
+    </WorkspaceGate></BrowserRouter></WorkspaceProvider>
   )
 }
 

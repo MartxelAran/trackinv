@@ -22,19 +22,21 @@ public class PortfolioSummaryService {
 
     private final AssetRepository assetRepository;
     private final InvestmentTransactionRepository transactionRepository;
+    private final PortfolioContext portfolioContext;
 
     public PortfolioSummaryService(AssetRepository assetRepository,
-                                   InvestmentTransactionRepository transactionRepository) {
+                                   InvestmentTransactionRepository transactionRepository, PortfolioContext portfolioContext) {
         this.assetRepository = assetRepository;
         this.transactionRepository = transactionRepository;
+        this.portfolioContext = portfolioContext;
     }
 
     @Transactional(readOnly = true)
     public PortfolioSummaryResponse getSummary() {
         Map<Long, Position> positions = new LinkedHashMap<>();
-        assetRepository.findAll().forEach(asset -> positions.put(asset.getId(), new Position(asset)));
+        assetRepository.findAllByPortfolioId(portfolioContext.id()).forEach(asset -> positions.put(asset.getId(), new Position(asset)));
 
-        for (InvestmentTransaction transaction : transactionRepository.findAll()) {
+        for (InvestmentTransaction transaction : transactionRepository.findAllWithAssetByPortfolioId(portfolioContext.id())) {
             Position position = positions.get(transaction.getAsset().getId());
             if (position == null) continue;
             position.add(transaction);

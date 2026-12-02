@@ -26,6 +26,18 @@ La aplicación debe permitir:
 
 La aplicación debe priorizar la precisión de los datos financieros, la facilidad de uso y la claridad de la información.
 
+### Objetivos y distribución por cartera
+
+La sección **Objetivos y rebalanceo** permite guardar, editar o retirar un importe objetivo con fecha y divisa en cada cartera. El progreso usa el capital neto registrado (compras menos ventas) de esa divisa, no depósitos bancarios ni valor de mercado. Si los movimientos contienen importes estimados, se indica. La aportación mensual orientativa reparte lo pendiente entre los meses hasta la fecha, incluido el mes actual, redondeando al céntimo hacia arriba y sin presuponer rentabilidades. Una fecha vencida sin alcanzar el objetivo no genera una aportación mensual ficticia. Las valoraciones estimadas se muestran aparte cuando están completas y tienen precios de los últimos siete días.
+
+Cada divisa admite una distribución objetivo por activo, manteniendo separados los registros del mismo instrumento en distintos brokers. Los pesos admiten dos decimales y deben sumar exactamente 100 %. Retirar una distribución no borra activos ni operaciones. Los activos con peso 0 % siguen incluidos en el valor total y pueden tener un ajuste de reducción. Si se elimina o cambia de divisa un activo y los pesos dejan de sumar 100 %, hay que revisar la distribución.
+
+El rebalanceo compara pesos actuales y objetivo, muestra la desviación en puntos porcentuales y los importes teóricos para redistribuir el valor actual. Utiliza las estimaciones basadas en referencias de mercado del análisis existente, no valoraciones oficiales del fondo. Se bloquean todos los ajustes de una divisa si falta alguna valoración, hay cantidades incompletas, faltan fechas, las cotizaciones tienen más de siete días, proceden del futuro o el total es cero. Los avisos de calidad del proveedor permanecen visibles. No combina divisas, no contabiliza efectivo externo y no incluye comisiones, impuestos ni nuevas aportaciones. No ejecuta ni registra operaciones. Mientras se editan pesos, se ocultan los ajustes guardados hasta guardar y recalcular.
+
+Los importes objetivo se redondean hacia abajo a céntimos y los céntimos restantes se distribuyen por mayor resto, con desempate por identificador del activo; así los valores objetivo suman exactamente el valor total y los ajustes netos suman cero. Los cálculos financieros se realizan con `BigDecimal` en el backend.
+
+API con sesión y cartera activa: `GET /api/portfolio/plan`, `PUT /api/portfolio/plan/goal` (`amount`, `date`, `currency`; importe y fecha nulos retiran el objetivo) y `PUT /api/portfolio/plan/allocation` (`currency`, `weights: [{assetId, percent}]`; lista vacía retira la distribución de esa divisa). Las escrituras requieren CSRF y validan la propiedad de los activos. Los datos se guardan en columnas opcionales de `portfolios` y `assets`; no modifican el historial. En desarrollo `ddl-auto=update` crea las columnas al reiniciar. Para instalaciones que gestionen el esquema manualmente se incluye `infrastructure/migrations/003_portfolio_planning.sql`, aditiva e idempotente.
+
 ## 3. Tipos de activos
 
 La aplicación debe contemplar inicialmente las siguientes categorías:
@@ -194,6 +206,8 @@ El proyecto se encuentra en una fase inicial de desarrollo (MVP).
 
 ### Implementado
 
+- [x] Acceso privado con sesión, contraseñas con hash y protección CSRF.
+- [x] Varias carteras por usuario, con nombre y objetivo, y datos aislados en la API.
 - [x] Creación del proyecto frontend con React y TypeScript.
 - [x] Configuración de Vite.
 - [x] Instalación de Tailwind CSS.
@@ -201,7 +215,7 @@ El proyecto se encuentra en una fase inicial de desarrollo (MVP).
 - [x] Instalación de Axios, Recharts y Lucide React.
 - [x] Creación de la estructura básica de navegación.
 - [x] Creación de las páginas iniciales.
-- [x] Dashboard visual con datos ficticios.
+- [x] Dashboard conectado a los datos registrados mediante la API.
 - [x] Configuración del proyecto Spring Boot.
 - [x] Configuración de Java 21.
 - [x] Configuración de PostgreSQL mediante Docker.
@@ -210,20 +224,151 @@ El proyecto se encuentra en una fase inicial de desarrollo (MVP).
 - [x] Creación de los repositorios JPA.
 - [x] Creación automática de las tablas assets e investment_transactions.
 
-### Pendiente
+### Seguimiento del MVP
 
-- [ ] Crear los DTOs y servicios de activos.
-- [ ] Crear los endpoints REST para gestionar activos.
-- [ ] Crear los DTOs y servicios de operaciones.
-- [ ] Crear los endpoints REST para gestionar operaciones.
+- [x] Crear los DTOs y servicios de activos.
+- [x] Crear los endpoints REST para gestionar activos.
+- [x] Crear los DTOs y servicios de operaciones.
+- [x] Crear los endpoints REST para gestionar operaciones.
 - [ ] Validar y probar la API.
-- [ ] Conectar React con Spring Boot mediante Axios.
-- [ ] Sustituir los datos ficticios del dashboard por datos reales.
+- [x] Conectar React con Spring Boot mediante Axios.
+- [x] Sustituir los datos ficticios del dashboard por datos reales.
 - [ ] Implementar la gestión de activos desde la interfaz.
-- [ ] Implementar la gestión de operaciones desde la interfaz.
-- [ ] Calcular las posiciones actuales.
+- [x] Implementar la gestión de operaciones desde la interfaz (crear, revisar, editar y eliminar).
+- [x] Calcular las posiciones actuales (con indicador de cantidades incompletas en importaciones).
 - [ ] Implementar estadísticas y rentabilidad.
 - [ ] Implementar importación de Excel y CSV.
+
+También existen importadores específicos de MyInvestor y Trade Republic, análisis por divisa e integración de históricos de mercado. Esto no equivale a disponer de un importador genérico ni de valoraciones oficiales para todos los activos: parte del análisis utiliza estimaciones basadas en un instrumento de referencia.
+
+La interfaz permite consultar activos y operaciones, editar el símbolo de mercado y crear activos y operaciones desde la entrada manual. Transacciones también permite editar y eliminar operaciones con revisión y confirmación; siguen pendientes los formularios generales de edición y borrado de activos. Hay pruebas unitarias y de integración de integridad del historial, permisos, importaciones, objetivos, rebalanceo, aportaciones y cotizaciones. La cobertura se amplía de forma incremental y no constituye una validación de todos los posibles escenarios financieros.
+
+### Interfaz y navegación
+
+La interfaz utiliza un sistema visual común de tarjetas, tipografía, colores y encabezados. El resumen destaca el capital neto registrado por divisa, distingue el recuento de activos de su valor de mercado y ofrece accesos a objetivos, aportaciones y cotizaciones. Los datos siguen procediendo de la API; las formas decorativas no representan gráficos de rendimiento.
+
+El menú del perfil incluye **Apariencia: Sistema, Claro y Oscuro**. La preferencia se guarda en este navegador y se sincroniza entre sus pestañas. Sistema sigue los cambios de apariencia del dispositivo; es el modo predeterminado. El tema se aplica antes de cargar React para evitar un destello del tema contrario. Formularios, diálogos, avisos y gráficos comparten la paleta correspondiente.
+
+El tema oscuro utiliza fondos carbón, superficies grafito y texto gris claro. El verde queda reservado a la marca, las acciones y los indicadores positivos; los avisos conservan sus colores semánticos.
+
+Las posiciones utilizan iniciales de cada activo como identificador visual, sin flechas decorativas. **Ver todas** permite buscar por activo o plataforma y filtrar por divisa; muestra una tabla en escritorio y tarjetas en móvil, manteniendo las advertencias de unidades incompletas e importes estimados. Cada plataforma conserva sus posiciones independientes.
+
+En la curva del producto, las compras se representan con círculos pequeños y las ventas con aros, que se distinguen incluso cuando coinciden en el mismo cierre. El detalle al pasar el ratón conserva las operaciones originales y sus advertencias. Arrastrar con el botón izquierdo sobre el gráfico previsualiza un intervalo y amplía ese rango al soltar, en cualquiera de los dos sentidos. Escape cancela la selección; **Restablecer rango** o **Todo** recupera el histórico completo. Los campos de fecha y los periodos rápidos siguen disponibles, también para uso con teclado o móvil. El zoom filtra las cotizaciones descargadas, sin consultar de nuevo al proveedor ni modificar las operaciones.
+
+La previsualización del arrastre utiliza una capa independiente actualizada mediante `requestAnimationFrame`. Durante el gesto no actualiza el estado de React ni reconstruye el SVG de Recharts; el intervalo se aplica al soltar el ratón. El cálculo de fechas usa los puntos ya visibles, sin recorrer el histórico en cada movimiento.
+
+El inicio utiliza una composición compacta que se adapta al alto disponible en escritorio (a partir de 1024 × 600 px útiles). Muestra dos posiciones y dos operaciones recientes, con sus recuentos totales. **Ver todas** en posiciones abre el detalle completo en un diálogo; el historial completo de operaciones permanece en Transacciones. El selector de divisa muestra cada capital por separado, sin sumar monedas distintas. Las tarjetas y los accesos rápidos tienen tamaños acotados, sin ocultar información mediante un recorte global. En móvil y en ventanas de menor altura se mantiene la disposición vertical para conservar la legibilidad. Crear o editar carteras abre un panel flotante que no desplaza el resumen.
+
+La marca se presenta como **Trackinv**. En escritorio, el control de plegado se encuentra arriba junto a la marca; en modo compacto permanece arriba para ampliar la navegación. El perfil está al pie de la barra y abre un menú con los datos de la cuenta y **Cerrar sesión**. El menú admite clic exterior, Escape y apertura con teclado; al cerrar con Escape devuelve el foco al perfil. También está disponible dentro del menú móvil, donde Escape cierra primero las opciones del perfil antes de cerrar la navegación.
+
+En escritorio el menú del perfil se abre a la derecha de la barra, también cuando está plegada. En móvil se coloca sobre el perfil para mantenerse dentro del menú de navegación. La flecha derecha lo abre con teclado y la izquierda lo cierra.
+
+Los recursos de marca vectoriales están en `frontend/public/brand`: `trackinv-logo.svg` es la marca horizontal, `trackinv-mark.svg` el icono con fondo verde, `trackinv-symbol.svg` el símbolo con fondo transparente y `trackinv-mark-inverse.svg` la variante para fondos oscuros. El símbolo utiliza una T geométrica con un pliegue menta. La aplicación reutiliza estos recursos en la navegación, el acceso a la cuenta y el favicon. La marca horizontal conserva el texto como texto SVG con fuentes de sistema.
+
+El favicon dispone además de PNG de 16 y 32 px, ICO en `public/favicon.ico` e icono Apple de 180 px, exportados del mismo SVG. `frontend/index.html` declara los formatos y versiona sus URLs para renovar el icono que el navegador pudiera conservar en caché. Los archivos también se copian al compilar para producción.
+
+En escritorio, la navegación se agrupa en patrimonio, planificación y herramientas y se puede plegar. Esa preferencia visual se guarda localmente, sin modificar la cartera seleccionada ni los permisos. En pantallas inferiores a 1024 px se utiliza un menú modal con cierre por Escape, foco de teclado y una barra inferior de accesos rápidos. Las tablas anchas se desplazan dentro de sus tarjetas; los formularios aprovechan el ancho disponible. El encabezado permanece fijo en escritorio y se desplaza en móvil, donde la barra inferior mantiene los accesos disponibles. El acceso a la cuenta presenta un formulario prioritario en móvil.
+
+Los colores y componentes visuales están definidos en `frontend/src/index.css`, `components/PageHeading.tsx` y `components/layout`. Se mantiene el estilo semántico de ganancias, pérdidas y avisos, se respeta la preferencia de reducir movimiento y no se requieren fuentes remotas ni dependencias nuevas. Las pantallas se cargan bajo demanda con `React.lazy` y un estado de carga que conserva la navegación. Para verificar cambios visuales, comprueba los flujos de importación, edición, cambio de cartera y planificación tanto en escritorio como a 320, 390 y 768 px, incluido el menú, Escape y los diálogos.
+
+### Edición y eliminación de operaciones
+
+En **Transacciones**, cada operación tiene acciones **Editar** y **Eliminar** en escritorio y móvil. El editor obtiene los valores decimales como cadenas de texto mediante `GET /api/transactions/{id}/details`, evitando convertirlos a números de JavaScript para reenviarlos. Permite corregir activo, tipo, fecha, hora, unidades, precio, gastos y notas. En dividendos, el backend reconstruye el bruto a partir del neto y sus gastos. También se pueden verificar expresamente las marcas de importe estimado y fecha de orden con el justificante.
+
+`POST /api/transactions/{id}/preview` valida el cambio sustituyendo la operación existente, sin duplicarla en el cálculo de posición ni guardar nada. La revisión muestra el importe anterior y el nuevo, la diferencia, unidades, precio, gastos, notas y marcas de fiabilidad. Si solo se cambian datos como notas o fechas, se conserva el neto original importado aunque difiera de unidades × precio; cambios económicos recalculan el importe. La referencia de importación se mantiene. Las operaciones incompletas requieren introducir sus unidades y precio antes de guardar. La confirmación envía `PUT /api/transactions/{id}` y vuelve a validar el historial completo, incluidas las ventas posteriores.
+
+El borrado muestra la operación y requiere una confirmación explícita antes de `DELETE /api/transactions/{id}`. Se bloquean cambios o borrados que dejan ventas sin unidades suficientes. Borrar una operación o cambiar su activo, datos económicos, fecha o marcas de fiabilidad elimina sus vínculos con aportaciones; corregir solo sus notas mantiene el vínculo. Las posiciones y objetivos se calculan nuevamente desde el historial.
+
+### Aportaciones mensuales
+
+En **Aportaciones**, crea planes independientes por cartera con nombre, importe, divisa, primera fecha y fecha final opcional. Se generan pendientes por mes al consultar el calendario; los vencimientos del día 31 usan el último día de los meses más cortos sin desplazar el día de los meses siguientes. Se distinguen pendientes, vencidas, completadas, pausadas y fuera del periodo, con totales separados por divisa.
+
+Una aportación se completa vinculando **una compra existente** de la misma cartera, mes y divisa, ya realizada y con importe y fecha verificados. No se crean compras ni precios ficticios. Una compra solo puede completar una aportación. Si el importe difiere del plan, se exige aceptación explícita y se muestra la diferencia; los totales completados usan el importe real de la compra. La vinculación es idempotente y está protegida con restricciones únicas en PostgreSQL. Desvincular una compra conserva la operación. Pausar un plan suspende sus pendientes y conserva los meses ya completados. Para cambiar el importe o el día, pausa el anterior y crea otro; no se modifican las condiciones de las aportaciones completadas. Esta versión admite periodicidad mensual y una compra por aportación, sin avisos programados ni transferencias automáticas.
+
+API con sesión, cartera activa y CSRF en escrituras: `GET /api/contributions?month=AAAA-MM`, `POST /api/contributions`, `PATCH /api/contributions/{id}` con `active`, `PUT /api/contributions/{id}/months/{month}` con `transactionId` y `confirmDifference` opcional, y `DELETE` en esa misma ruta para desvincular. Los planes y vínculos se guardan en `recurring_contributions` y `contribution_completions`.
+
+### Estado de cotizaciones
+
+**Cotizaciones** muestra por activo y plataforma: referencia, último precio disponible y su divisa, fecha de descarga, último intento, errores y avisos de calidad. Distingue referencias recientes (hasta siete días), antiguas o con fecha inválida, sin referencia, sin consultar y con error de acceso. Siempre identifica la valoración como una estimación basada en referencias de mercado. Si falla una actualización, conserva el histórico y muestra el motivo del último fallo sin exponer claves ni URLs del proveedor.
+
+`GET /api/market-data/status` solo consulta la caché y los activos de la cartera activa, sin descargar históricos ni consumir consultas de Twelve Data. El botón **Consultar** usa `POST /api/market-data/status/{assetId}/check`, comprueba la propiedad del activo y reutiliza la caché diaria y la espera de un minuto tras intentos fallidos. Los errores anteriores al primer uso de esta función pueden aparecer inicialmente como «Sin consultar» hasta realizar una nueva comprobación.
+
+La migración aditiva `infrastructure/migrations/004_contributions_and_quote_status.sql` crea las tablas de aportaciones y el campo de diagnóstico de cotizaciones, y amplía las notas de las operaciones a `TEXT` sin truncarlas. En desarrollo `ddl-auto=update` crea o actualiza el esquema al reiniciar. La API sigue limitando las notas editables a 1000 caracteres.
+
+### Importación de MyInvestor mediante Inversis
+
+En **Importar datos → Inversis · MyInvestor**, selecciona el archivo original de movimientos `salida.xls`. Este exportador genera una tabla HTML con extensión `.xls`, no un libro de Excel binario. El importador admite ese formato original (o la misma tabla `.html`), hasta 1 MB y 5.000 filas; no admite conversiones a XLSX ni otras tablas de Excel. Se utiliza [jsoup](https://jsoup.org/download) para interpretar el HTML y su codificación, sin ejecutar el contenido ni realizar peticiones externas.
+
+La primera versión admite **suscripciones de fondos**. Crea los fondos que falten como `FUND`, en la plataforma **MyInvestor** y dentro de la cartera activa; reutiliza un activo existente solo cuando ISIN, plataforma, divisa y tipo son compatibles y no hay ambigüedad. Ventas, traspasos y otros movimientos se muestran como no admitidos y se omiten.
+
+La vista previa permite revisar fecha de operación y liquidación, referencia de operación, ISIN, participaciones, precio neto e importe neto. También muestra participaciones × precio, redondeado a dos decimales con `HALF_UP`, y la **diferencia = neto del archivo − cálculo**, con signo. Por ejemplo: 50,00 € − 49,88 € = +0,12 €. Las compras conservan los tres números originales del archivo, aunque no cuadren al céntimo.
+
+Si una operación seleccionada tiene diferencias, marca **He revisado las diferencias y confirmo que los datos del archivo son correctos** antes de importar. La API también exige esa confirmación antes de guardar el lote y registra la diferencia revisada en las notas. La confirmación se reinicia al cambiar de archivo, al cambiar la selección de posibles duplicados y después de importar; no sustituye la revisión de duplicados ni establece una tolerancia automática. El importe no se marca como estimado. La fecha de operación se usa para la compra, la liquidación se conserva en las notas y se usa 00:00 porque la exportación no incluye hora.
+
+El archivo **no desglosa comisiones ni impuestos**. El importador no inventa ese desglose: conserva el neto y no registra cargos separados. Un cero en esos campos significa que no hay un cargo separado registrado, no que la operación estuviera libre de gastos.
+
+La referencia de operación de Inversis identifica las reimportaciones en cada cartera, independientemente del nombre del archivo o del orden de las filas. Los identificadores que reaparecen con datos financieros distintos se bloquean, sin modificar lo ya guardado. También se detectan posibles coincidencias con otras compras de MyInvestor: mismo ISIN y divisa, fechas a un máximo de 14 días y mismas unidades o importe con diferencia máxima de un céntimo. Es una ayuda de revisión, no una identificación universal de duplicados.
+
+Las posibles coincidencias se omiten por defecto. Solo marca **He comprobado que es una compra distinta** si realmente es otra compra. El importador no reemplaza ni concilia automáticamente las órdenes estimadas del CSV anterior. La confirmación vuelve a comprobar los datos y guarda el lote en una transacción. Los archivos personales `.xls` y `.xlsx`, como los CSV, están excluidos de Git.
+
+Endpoints: `POST /api/imports/inversis/myinvestor/preview` y `POST /api/imports/inversis/myinvestor`, ambos con el archivo multipart `file`, sesión, CSRF y cartera activa. El segundo admite referencias `confirmedOperationIds` repetidas para las coincidencias revisadas como compras distintas y el parámetro `acceptAmountDifferences=true` para confirmar las diferencias del lote seleccionado.
+
+### Entrada manual de operaciones
+
+En **Importar datos → Entrada manual** puedes seleccionar un activo existente o crear uno indicando su plataforma y divisa. Se admiten compras, ventas, dividendos y comisiones independientes.
+
+1. Introduce fecha, hora y los datos del justificante. Las compras admiten unidades o dinero gastado, siempre junto al precio unitario de ejecución; las ventas requieren unidades y precio; los dividendos requieren el importe bruto; las comisiones independientes requieren su importe.
+2. Pulsa **Revisar operación**. La API valida el historial y calcula el importe con `BigDecimal`, sin guardar la operación (`POST /api/transactions/preview`).
+3. Comprueba el resumen y pulsa **Confirmar y guardar**. La API vuelve a validar los datos antes de crear la operación (`POST /api/transactions`). Puedes abrir el historial o registrar otra operación.
+
+Se admiten coma o punto decimal, sin separadores de miles: hasta ocho decimales en cantidades y precios, y dos en importes, comisiones e impuestos. Los campos opcionales de comisiones e impuestos equivalen a cero. La hora predeterminada es 00:00; compruébala si hubo compras y ventas el mismo día.
+
+Crear un activo lo guarda independientemente de la operación. Cada confirmación manual crea un registro nuevo; comprueba el historial si la operación pudiera estar ya importada. Cambiar entre los orígenes conserva el formulario durante la visita; recargar o abandonar la página descarta los datos sin guardar.
+
+**Compras por importe:** selecciona **Dinero gastado** e introduce el total pagado, incluidos comisiones e impuestos. El backend resta esos gastos y divide por el precio ejecutado, con `BigDecimal` y redondeo `HALF_UP` a ocho decimales. La vista previa muestra las unidades calculadas; el importe original se conserva. Si la precisión de las unidades no permite reproducir el total al céntimo, se rechaza la operación y se deben introducir las unidades del justificante. La cotización actual no se utiliza como precio de ejecución.
+
+**Buscador de símbolos:** al crear un activo o editar su referencia de mercado en Portfolio, escribe un nombre o símbolo y pulsa **Buscar**. Los resultados incluyen mercado, divisa y tipo. Al crear un activo, la selección propone nombre, ticker, tipo, divisa y referencia de mercado; comprueba esos datos e indica tu plataforma. En Portfolio solo propone la referencia, que se guarda con **Guardar referencia**. La selección no crea ni modifica activos automáticamente.
+
+La búsqueda usa `GET /api/market-data/symbols?query=...` y el endpoint `symbol_search` de Twelve Data. Necesita `TWELVE_DATA_API_KEY` en el backend; no expone la clave al navegador. Devuelve hasta 20 resultados y mantiene una caché acotada de consultas durante 10 minutos. Si no hay resultados, falta la clave o se alcanza el límite del proveedor, se puede seguir introduciendo el símbolo manualmente. Encontrar un símbolo no garantiza que el plan contratado incluya sus cotizaciones.
+
+Al seleccionar un resultado se consulta `GET /api/market-data/symbols/check?symbol=...&currency=...`: comprueba que existe histórico accesible con la clave configurada, conserva el mercado seleccionado y muestra la fecha de la última cotización. Reutiliza la caché de precios para evitar repetir la descarga al guardar o abrir el gráfico. El backend también valida las referencias nuevas o modificadas al crear o actualizar un activo, incluso si se escribieron manualmente; si falla, conserva la referencia anterior. Se puede retirar una referencia sin consultar al proveedor. Al crear un activo, **Usar datos del activo sin histórico** permite conservar nombre, tipo y divisa del resultado sin asignarle una cotización inaccesible. Algunos fondos aparecen en el catálogo, pero Twelve Data responde 404 porque requieren otro plan: ahora se comunica la restricción de acceso, sin confundirla con un ISIN o ticker incorrecto.
+
+Los históricos muestran errores específicos cuando Twelve Data rechaza el símbolo, la clave o el acceso del plan, se alcanza el límite de consultas o falla la conexión. Un error de la clave del proveedor no cierra la sesión de Trackinv. Los mensajes no incluyen la clave ni la URL de la petición. Si ya hay cotizaciones guardadas, se conservan como respaldo cuando falla su actualización; comprueba siempre la fecha del último precio. Tras un intento sin histórico disponible, espera un minuto antes de consultar de nuevo el mismo símbolo.
+
+Las respuestas de históricos pueden repetir fechas. Las filas con fecha y cierre numéricamente idénticos se consolidan antes de guardar. Si el proveedor comunica cierres distintos para una misma fecha, esa fecha se excluye de la actualización y se conserva la cotización anterior si ya existía; no se elige un precio arbitrariamente. El gráfico muestra el aviso de calidad y la caché lo conserva en sus metadatos. Las actualizaciones parciales mantienen ese aviso; una descarga completa sin conflictos lo retira. La caché actualiza las filas existentes y mantiene la restricción única de símbolo, fecha y divisa. Un conflicto de integridad se comunica como tal, sin atribuirlo a una caída de PostgreSQL.
+
+La columna opcional del aviso está recogida en la migración aditiva `infrastructure/migrations/002_market_history_warning.sql`; en desarrollo `ddl-auto=update` la crea al arrancar. No se eliminan cotizaciones ni se modifican las operaciones de inversión.
+
+Las pruebas de servicio y de los endpoints de operaciones se pueden ejecutar sin PostgreSQL desde `backend`:
+
+```powershell
+.\mvnw.cmd "-Dtest=InvestmentTransactionServiceTest,InvestmentTransactionControllerTest,MarketSymbolSearchServiceTest,MarketSymbolControllerTest" test
+```
+
+### Acceso privado y varias carteras
+
+La primera versión de cuentas es privada, sin registro público. Cada usuario puede tener varias carteras con un nombre y una descripción del objetivo, como «Largo plazo», «Corto plazo» o «Para mi hijo». El mismo instrumento y plataforma pueden existir como activos independientes en varias carteras.
+
+Para configurar una instalación existente:
+
+1. Guarda una clave aleatoria de al menos 24 caracteres en `TRACKINV_SETUP_TOKEN` dentro de `backend/.env`. No utilices el valor de ejemplo. Si ya hay una clave válida en ese archivo, consérvala.
+2. Reinicia el backend desde la carpeta `backend` y abre el frontend.
+3. En **Crea tu cuenta privada**, indica nombre, email, contraseña de al menos 12 caracteres y la clave de configuración.
+4. Confirma expresamente que los datos existentes son tuyos. Se vincularán a **Mi cartera actual**, dentro de tu cuenta, en una sola transacción. No se modifican las operaciones históricas, los importes ni sus referencias de importación.
+5. Usa **Nueva cartera** para crear las demás. El selector **Cartera activa** cambia el dashboard, activos, operaciones, importaciones y análisis. El botón de edición permite cambiar nombre y objetivo. Las carteras nuevas comienzan vacías; cambiar de cartera descarta los formularios sin guardar.
+
+La clave de configuración solo sirve para el alta inicial y deja de permitir crear cuentas cuando ya existe un usuario. Puedes retirarla del entorno después de completar el alta. No hay recuperación de contraseña por correo, registro de otros usuarios ni traslado de posiciones entre carteras en esta primera versión. No borres usuarios, carteras o activos directamente en la base de datos para reorganizar inversiones.
+
+La sesión utiliza una cookie `HttpOnly`; la contraseña se almacena como hash BCrypt. La API comprueba la propiedad de cada cartera y recurso y requiere el encabezado `X-Portfolio-Id` en las consultas de inversiones. La selección guardada en el navegador es solo una preferencia: no concede acceso a una cartera ajena. Las referencias nuevas de importación se separan por cartera, conservando la detección de duplicados de las referencias antiguas dentro de la cartera que las recibió.
+
+Antes de desplegar sobre una base existente, realiza una copia de seguridad y revisa `infrastructure/migrations/001_accounts_and_portfolios.sql`. Es una migración aditiva para las tablas de usuarios y carteras y la relación de activos; no asigna propietarios ni elimina datos. El entorno de desarrollo mantiene `ddl-auto=update`; la asignación de datos antiguos se realiza únicamente al confirmar la configuración inicial. En un despliegue HTTPS configura `SESSION_COOKIE_SECURE=true`.
+
+Las pruebas de integración de seguridad necesitan PostgreSQL local y ejecutan sus escrituras dentro de transacciones que se revierten:
+
+```powershell
+cd backend
+.\mvnw.cmd test
+```
 
 ## 9. Diseño y experiencia de usuario
 

@@ -28,6 +28,11 @@ public class MarketSymbolMetadata {
 
     private LocalDateTime lastAttemptAt;
 
+    @Column(length = 500)
+    private String historyWarning;
+    @Column(length = 1000)
+    private String lastError;
+
     protected MarketSymbolMetadata() { }
 
     public MarketSymbolMetadata(String symbol, String name, String exchange, String currency,
@@ -44,6 +49,10 @@ public class MarketSymbolMetadata {
     public String getExchange() { return exchange; }
     public String getCurrency() { return currency; }
     public LocalDateTime getLastAttemptAt() { return lastAttemptAt; }
+    public String getHistoryWarning() { return historyWarning; }
+    public String getLastError() { return lastError; }
+    public void setLastError(String value) { lastError = value; }
+    public void setHistoryWarning(String historyWarning) { this.historyWarning = historyWarning; }
 
     public void markAttempt(LocalDateTime attemptedAt) { this.lastAttemptAt = attemptedAt; }
 

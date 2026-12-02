@@ -1,5 +1,17 @@
 export type AssetType = 'FUND' | 'ETF' | 'STOCK' | 'CRYPTO' | 'OTHER'
 
+export type MarketSymbol = {
+  symbol: string
+  name: string
+  exchange: string
+  micCode: string
+  currency: string
+  instrumentType: string
+  country: string
+  marketSymbol: string
+  suggestedAssetType: AssetType
+}
+
 export type Asset = {
   id: number
   name: string
@@ -12,6 +24,30 @@ export type Asset = {
 }
 
 export type InvestmentTransactionType = 'BUY' | 'SELL' | 'DIVIDEND' | 'FEE'
+
+// Decimal inputs remain strings so the API receives the exact entered values.
+export type TransactionRequest = {
+  assetId: number
+  type: InvestmentTransactionType
+  date: string
+  time: string
+  quantity: string | null
+  unitPrice: string | null
+  fees: string | null
+  taxes: string | null
+  amount: string | null
+  notes: string | null
+  totalAmountEstimated?: boolean
+  dateIsOrderDate?: boolean
+}
+
+export type TransactionPreview = Omit<InvestmentTransaction, 'id' | 'quantity' | 'unitPrice' | 'fees' | 'taxes' | 'totalAmount'> & {
+  quantity: string | null
+  unitPrice: string | null
+  fees: string
+  taxes: string
+  totalAmount: string
+}
 
 export type InvestmentTransaction = {
   id: number
@@ -86,6 +122,7 @@ export type PortfolioAnalysis = {
 }
 
 export type MarketHistory = {
+  warnings: string[]
   marketSymbol: string
   marketName: string
   exchange: string

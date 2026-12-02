@@ -1,51 +1,9 @@
-
-import { Bell, Search } from 'lucide-react'
+import PortfolioSwitcher from './PortfolioSwitcher'
 import { useLocation } from 'react-router-dom'
-
-const pageTitles: Record<string, { title: string; subtitle: string }> = {
-  '/dashboard': {
-    title: 'Dashboard',
-    subtitle: 'Resumen general de tus inversiones',
-  },
-  '/portfolio': {
-    title: 'Mi portfolio',
-    subtitle: 'Consulta y gestiona tus activos',
-  },
-  '/transactions': {
-    title: 'Transacciones',
-    subtitle: 'Historial de compras, ventas y movimientos',
-  },
-  '/analysis': {
-    title: 'Análisis',
-    subtitle: 'Analiza la distribución y evolución de tu patrimonio',
-  },
-  '/import': {
-    title: 'Importar datos',
-    subtitle: 'Importa tus operaciones desde Excel o CSV',
-  },
-}
-
-export default function Header() {
+import { ChevronRight, Menu } from 'lucide-react'
+import { navigationGroups } from './navigation'
+export default function Header({ menuOpen, onOpenMenu }: { menuOpen: boolean; onOpenMenu: () => void }) {
   const location = useLocation()
-  const page = pageTitles[location.pathname] ?? pageTitles['/dashboard']
-
-  return (
-    <header className="flex h-20 items-center justify-between border-b border-slate-200 bg-white px-8">
-      <div>
-        <h2 className="text-lg font-semibold text-slate-900">
-          {page.title}
-        </h2>
-        <p className="text-sm text-slate-500">{page.subtitle}</p>
-      </div>
-
-      <div className="flex items-center gap-4">
-        <button className="rounded-lg p-2 text-slate-500 hover:bg-slate-100">
-          <Search size={20} />
-        </button>
-        <button className="rounded-lg p-2 text-slate-500 hover:bg-slate-100">
-          <Bell size={20} />
-        </button>
-      </div>
-    </header>
-  )
+  const page = navigationGroups.flatMap(group => group.items).find(item => item.path === location.pathname)
+  return <header className="workspace-header relative z-20 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-4 border-b border-slate-200/80 bg-white/95 px-4 py-4 backdrop-blur-xl sm:px-6 lg:sticky lg:top-0 lg:grid-cols-[minmax(0,1fr)_auto] xl:px-9"><button onClick={onOpenMenu} aria-label="Abrir menú" aria-expanded={menuOpen} aria-haspopup="dialog" aria-controls={menuOpen ? 'mobile-navigation' : undefined} className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-600 lg:hidden"><Menu size={20} /></button><div className="min-w-0"><p className="flex items-center gap-1.5 text-[10px] text-slate-500"><span>Mi espacio</span><ChevronRight size={11} /><span className="truncate">{page?.label ?? 'Resumen'}</span></p><p className="mt-1 text-sm font-semibold text-slate-900">Tus inversiones, a tu ritmo.</p></div><div className="col-span-2 min-w-0 lg:col-span-1"><PortfolioSwitcher /></div></header>
 }

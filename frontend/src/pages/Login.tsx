@@ -1,0 +1,72 @@
+import { useRef, useState } from 'react'
+import type { FormEvent } from 'react'
+import { Eye, EyeOff, FolderHeart, LoaderCircle, LockKeyhole, ShieldCheck } from 'lucide-react'
+import { useWorkspace } from '../contexts/WorkspaceContext'
+import { getImportErrorMessage } from '../services/importService'
+import Brand from '../components/layout/Brand'
+
+const inputClass = 'mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100'
+
+export default function Login() {
+  const { status, signIn, setup } = useWorkspace()
+  const initialSetup = !status?.initialized
+  const [busy, setBusy] = useState(false)
+  const [visible, setVisible] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const pending = useRef(false)
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (pending.current) return
+    const data = new FormData(event.currentTarget)
+    pending.current = true; setBusy(true); setError(null)
+    const email = String(data.get('email')).trim().toLowerCase()
+    const password = String(data.get('password'))
+    try {
+      if (initialSetup) await setup({ email, password, displayName: String(data.get('displayName')).trim(),
+        setupToken: String(data.get('setupToken')), claimExistingData: data.get('claim') === 'on' })
+      else await signIn(email, password)
+    } catch (requestError) { setError(getImportErrorMessage(requestError)) }
+    finally { pending.current = false; setBusy(false) }
+  }
+
+  return <main className="min-h-dvh bg-white">
+    <div className="grid min-h-dvh w-full grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,1.05fr)_minmax(420px,0.95fr)] lg:grid-rows-1">
+      <section className="login-story flex flex-col justify-between p-6 text-white sm:p-10 lg:p-14 xl:p-20">
+        <Brand inverse />
+        <p className="mt-5 text-lg font-medium tracking-tight text-white lg:hidden">Tus inversiones, a tu ritmo.</p>
+        <div className="relative z-10 my-16 hidden max-w-lg lg:block"><p className="text-[10px] font-medium uppercase tracking-[0.2em] text-emerald-200/70">Cada inversión tiene una historia</p><h1 className="mt-5 text-3xl font-medium leading-[1.15] tracking-[-0.05em] sm:text-4xl xl:text-[52px]">Tu futuro.<br />Tus objetivos.<br /><span className="text-emerald-300">Tu perspectiva.</span></h1><p className="mt-5 max-w-sm text-sm leading-7 text-emerald-100/70">Un lugar para todas tus inversiones. Organiza cada cartera alrededor de lo que de verdad te importa.</p>
+          <div className="mt-8 hidden space-y-2 sm:block">{['Mi futuro · Largo plazo', 'Próximos proyectos · Corto plazo', 'Para mi hijo · Ahorro familiar'].map(name => <div key={name} className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-xs text-emerald-50"><FolderHeart size={17} className="text-emerald-300" />{name}</div>)}</div>
+        </div><p className="relative z-10 hidden items-center gap-2 text-[11px] text-emerald-100/60 lg:flex"><ShieldCheck size={15} />Un espacio personal para tus inversiones.</p>
+      </section>
+      <section className="mx-auto flex w-full max-w-lg flex-col justify-center p-6 sm:p-10 lg:p-14">
+        <LockKeyhole size={27} className="text-emerald-600" />
+        <h2 className="mt-5 text-2xl font-semibold text-slate-900">{initialSetup ? 'Crea tu cuenta privada' : 'Bienvenido de nuevo'}</h2>
+        <p className="mt-2 text-sm leading-6 text-slate-500">{initialSetup ? 'Configura el acceso a tu instalación de Trackinv. Esta alta solo está disponible una vez.' : 'Inicia sesión para acceder a tus carteras.'}</p>
+        {initialSetup && !status?.setupConfigured ? <div role="status" className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
+          <p className="font-semibold">Activa la configuración inicial</p>
+          <p className="mt-2">Añade una clave aleatoria de al menos 24 caracteres como <code>TRACKINV_SETUP_TOKEN</code> en <code>backend/.env</code> y reinicia el backend. Después recarga esta página.</p>
+          <p className="mt-2">La clave protege la creación de la cuenta que recibirá los datos existentes.</p>
+        </div> : <form onSubmit={(event) => void submit(event)} className="mt-7">
+          <fieldset disabled={busy} className="space-y-4 disabled:opacity-60">
+            {initialSetup && <label className="block text-sm font-medium text-slate-700">Tu nombre<input name="displayName" required maxLength={100} autoComplete="name" className={inputClass} /></label>}
+            <label className="block text-sm font-medium text-slate-700">Email<input name="email" type="email" required maxLength={254} autoComplete="username" className={inputClass} /></label>
+            <label className="block text-sm font-medium text-slate-700">Contraseña
+              <span className="relative block"><input name="password" type={visible ? 'text' : 'password'} required minLength={initialSetup ? 12 : undefined} maxLength={72} autoComplete={initialSetup ? 'new-password' : 'current-password'} className={`${inputClass} pr-12`} />
+                <button type="button" aria-label={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'} onClick={() => setVisible((current) => !current)} className="absolute inset-y-0 right-1 my-auto flex h-11 w-11 items-center justify-center rounded-lg text-slate-500">{visible ? <EyeOff size={18} /> : <Eye size={18} />}</button>
+              </span>
+              {initialSetup && <span className="mt-1 block text-xs font-normal text-slate-500">Al menos 12 caracteres. Utiliza una contraseña única.</span>}
+            </label>
+            {initialSetup && <>
+              <label className="block text-sm font-medium text-slate-700">Clave de configuración<input name="setupToken" type="password" required maxLength={200} autoComplete="off" className={inputClass} /><span className="mt-1 block text-xs font-normal text-slate-500">La clave que has guardado en TRACKINV_SETUP_TOKEN.</span></label>
+              <label className="flex items-start gap-3 text-xs leading-5 text-slate-600"><input type="checkbox" name="claim" required className="mt-1 accent-emerald-600" />Confirmo que los datos ya registrados en esta instalación son míos y quiero conservarlos en «Mi cartera actual» dentro de esta cuenta.</label>
+            </>}
+            {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+            <button type="submit" className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white hover:bg-emerald-700">{busy && <LoaderCircle size={17} className="animate-spin" />}{busy ? 'Comprobando…' : initialSetup ? 'Crear cuenta y conservar mis datos' : 'Entrar a mis carteras'}</button>
+          </fieldset>
+        </form>}
+        <p className="mt-6 text-xs leading-5 text-slate-400">Acceso privado. El registro público y la recuperación de contraseña por correo todavía no están disponibles.</p>
+      </section>
+    </div>
+  </main>
+}

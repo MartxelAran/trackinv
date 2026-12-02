@@ -14,6 +14,7 @@ public record MarketHistoryResponse(
         LocalDate latestDate,
         BigDecimal latestClose,
         BigDecimal dailyChange,
-        BigDecimal dailyChangePercent
+        BigDecimal dailyChangePercent,
+        List<String> warnings
 ) {
 }

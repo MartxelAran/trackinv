@@ -1,6 +1,9 @@
+import PageHeading from '../components/PageHeading'
 
 import { useMemo, useState } from 'react'
-import { AlertCircle, Check, FileUp, LoaderCircle, Upload } from 'lucide-react'
+import { AlertCircle, Check, FileUp, LoaderCircle, PenLine, Upload } from 'lucide-react'
+import ManualImportPanel from '../components/import/ManualImportPanel'
+import InversisImportPanel from '../components/import/InversisImportPanel'
 import {
   createAssetFromImport,
   getImportErrorMessage,
@@ -114,12 +117,7 @@ function MyInvestorImportPanel() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-bold text-slate-900">Importar operaciones</h2>
-        <p className="mt-1 text-sm text-slate-500">
-          Importa órdenes finalizadas de MyInvestor y revisa sus datos antes de guardarlas.
-        </p>
-      </div>
+      <div><h3 className="font-semibold text-slate-900">Archivo de órdenes de MyInvestor</h3><p className="mt-1 text-sm text-slate-500">Selecciona el CSV original de órdenes de fondos para revisar sus movimientos.</p></div>
 
       <label className="block cursor-pointer rounded-2xl border-2 border-dashed border-slate-300 bg-white p-10 text-center transition hover:border-emerald-400">
         <FileUp className="mx-auto text-emerald-500" size={40} />
@@ -177,7 +175,7 @@ function MyInvestorImportPanel() {
           </div>
 
           {unmappedIsins.length > 0 && (
-            <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-6">
+            <section className="space-y-3 surface p-6">
               <div>
                 <h3 className="font-semibold text-slate-900">Crea los activos que faltan</h3>
                 <p className="mt-1 text-sm text-slate-500">
@@ -219,7 +217,7 @@ function MyInvestorImportPanel() {
             </section>
           )}
 
-          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          <section className="overflow-hidden surface">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-5">
               <div>
                 <h3 className="font-semibold text-slate-900">Vista previa</h3>
@@ -376,7 +374,7 @@ function TradeRepublicImportPanel() {
             {newAssets > 0 && <p>Al confirmar, se crearán {newAssets} activos con los nombres e identificadores del archivo.</p>}
           </div>
 
-          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          <section className="overflow-hidden surface">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-5">
               <div>
                 <h3 className="font-semibold text-slate-900">Vista previa de compras</h3>
@@ -432,26 +430,30 @@ function TradeRepublicImportPanel() {
 }
 
 export default function Import() {
-  const [source, setSource] = useState<'MYINVESTOR' | 'TRADE_REPUBLIC'>('MYINVESTOR')
+  const [source, setSource] = useState<'MYINVESTOR' | 'TRADE_REPUBLIC' | 'MANUAL' | 'INVERSIS'>('MYINVESTOR')
 
   return (
-    <main className="space-y-6 p-8">
-      <div>
-        <h2 className="text-xl font-bold text-slate-900">Importar operaciones</h2>
-        <p className="mt-1 text-sm text-slate-500">Selecciona la exportación del broker para previsualizar sus datos.</p>
+    <main className="page-shell">
+      <PageHeading eyebrow="AÑADIR INVERSIONES" title="Importar operaciones" description="Elige el origen y revisa tus datos antes de incorporarlos a la cartera." />
+      <div role="group" aria-label="Origen de las operaciones" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        {([
+          { value: 'MYINVESTOR', label: 'MyInvestor', description: 'CSV de órdenes de fondos', icon: FileUp },
+          { value: 'INVERSIS', label: 'Inversis · MyInvestor', description: 'XLS de suscripciones ejecutadas', icon: FileUp },
+          { value: 'TRADE_REPUBLIC', label: 'Trade Republic', description: 'CSV de compras de BTC y oro', icon: FileUp },
+          { value: 'MANUAL', label: 'Entrada manual', description: 'Cualquier activo y plataforma', icon: PenLine },
+        ] as const).map(({ value, label, description, icon: Icon }) => (
+          <button key={value} type="button" aria-pressed={source === value} onClick={() => setSource(value)}
+            className={`relative flex min-w-0 flex-col items-start gap-3 rounded-2xl border p-4 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 ${source === value ? 'border-emerald-500 bg-emerald-50/60 ring-1 ring-emerald-500' : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'}`}>
+            <Icon size={22} className={source === value ? 'shrink-0 text-emerald-600' : 'shrink-0 text-slate-400'} />
+            <span><span className="block text-sm font-semibold text-slate-900">{label}</span><span className="mt-1 block text-xs text-slate-500">{description}</span></span>
+            {source === value && <Check size={16} className="absolute right-4 top-4 shrink-0 text-emerald-600" />}
+          </button>
+        ))}
       </div>
-      <label className="block max-w-sm space-y-1 text-sm font-medium text-slate-700">
-        <span>Origen de datos</span>
-        <select
-          value={source}
-          onChange={(event) => setSource(event.target.value as 'MYINVESTOR' | 'TRADE_REPUBLIC')}
-          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
-        >
-          <option value="MYINVESTOR">MyInvestor · órdenes de fondos</option>
-          <option value="TRADE_REPUBLIC">Trade Republic · compras BTC y oro</option>
-        </select>
-      </label>
-      {source === 'MYINVESTOR' ? <MyInvestorImportPanel /> : <TradeRepublicImportPanel />}
+      <div hidden={source !== 'MYINVESTOR'}><MyInvestorImportPanel /></div>
+      <div hidden={source !== 'TRADE_REPUBLIC'}><TradeRepublicImportPanel /></div>
+      <div hidden={source !== 'MANUAL'}><ManualImportPanel active={source === 'MANUAL'} /></div>
+      <div hidden={source !== 'INVERSIS'}><InversisImportPanel /></div>
     </main>
   )
 }

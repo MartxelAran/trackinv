@@ -56,6 +56,7 @@ public class InvestmentTransaction {
     @Column(unique = true, length = 64)
     private String importReference;
 
+    @Column(columnDefinition = "TEXT")
     private String notes;
 
     public InvestmentTransaction() {
