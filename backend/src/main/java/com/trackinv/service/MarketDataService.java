@@ -79,6 +79,14 @@ public class MarketDataService {
         return getHistory(assetId, requestedCurrency, false);
     }
 
+    public MarketHistoryResponse getWatchlistHistory(String symbol, String currency, String name) {
+        try {
+            PriceSeries series = fetchSeries(symbol, currency);
+            return toResponse(symbol, name, series, series.currency(), series.prices());
+        } catch (ResponseStatusException exception) { throw exception; }
+        catch (Exception exception) { throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "No se ha podido consultar el histórico de este producto. Inténtalo de nuevo."); }
+    }
+
     public void checkAssetReference(Long assetId) {
         Asset asset = assetRepository.findByIdAndPortfolioId(assetId, portfolioContext.id()).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Activo no encontrado."));

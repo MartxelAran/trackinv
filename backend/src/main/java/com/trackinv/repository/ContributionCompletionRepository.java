@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Optional;
 
 public interface ContributionCompletionRepository extends JpaRepository<ContributionCompletion, Long> {
+    List<ContributionCompletion> findByPlanPortfolioId(Long portfolioId);
     @Query("select completion from ContributionCompletion completion join fetch completion.plan plan join fetch completion.transaction transaction join fetch transaction.asset where plan.portfolio.id = :portfolioId and completion.month = :month")
     List<ContributionCompletion> findForMonth(Long portfolioId, LocalDate month);
     Optional<ContributionCompletion> findByPlanIdAndMonth(Long planId, LocalDate month);

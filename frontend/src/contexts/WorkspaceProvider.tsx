@@ -76,6 +76,10 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
     await load()
   }
 
+  async function refreshPortfolios() {
+    setPortfolios(await account.listPortfolios())
+  }
+
   async function setup(input: SetupInput) {
     await account.setupAccount(input)
     await signIn(input.email, input.password)
@@ -88,7 +92,7 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
 
   return <WorkspaceContext.Provider value={{ user, status, loading, error, portfolios,
     activePortfolio: portfolios.find((item) => item.id === activeId) ?? null,
-    selectPortfolio, savePortfolio, signIn, setup, signOut,
+    selectPortfolio, savePortfolio, refreshPortfolios, signIn, setup, signOut,
     retry: () => { setError(null); setLoading(true); void load() },
   }}>{children}</WorkspaceContext.Provider>
 }

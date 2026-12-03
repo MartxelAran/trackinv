@@ -31,6 +31,7 @@ export default function MarketPriceChart({
   dailyChangePercent,
   transactionCurrency,
   symbol,
+  showTrades = true,
 }: {
   prices: PricePoint[]
   transactions: InvestmentTransaction[]
@@ -44,6 +45,7 @@ export default function MarketPriceChart({
   dailyChangePercent: number | null
   transactionCurrency: string
   symbol: string
+  showTrades?: boolean
 }) {
   const sortedPrices = useMemo(() => [...prices].sort((a, b) => a.date.localeCompare(b.date)), [prices])
   const [fromDate, setFromDate] = useState('')
@@ -74,10 +76,10 @@ export default function MarketPriceChart({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-slate-600">Referencia de mercado: <span className="font-semibold text-slate-800">{symbol}</span> · cierres diarios en {currency}{sourceCurrency !== currency && <span className="text-slate-400"> (convertidos desde {sourceCurrency})</span>}</p>
-        <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-slate-600">
+        {showTrades && <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-slate-600">
           <span className="flex items-center gap-1.5"><i aria-hidden="true" className="h-2 w-2 rounded-full bg-emerald-600" /> Compras ({buyCount})</span>
           <span className="flex items-center gap-1.5"><i aria-hidden="true" className="h-2.5 w-2.5 rounded-full border-2 border-rose-600" /> Ventas ({sellCount})</span>
-        </div>
+        </div>}
       </div>
 
       <div className="grid gap-3 rounded-xl border border-slate-200 bg-white sm:grid-cols-3">
@@ -116,12 +118,12 @@ export default function MarketPriceChart({
         </div>
       </div>
       {invalidRange && <p role="alert" className="text-sm text-rose-700">La fecha inicial no puede ser posterior a la fecha final.</p>}
-      <div id={rangeHelpId} className="flex flex-wrap justify-between gap-2 text-xs text-slate-500"><p>Arrastra sobre la curva para ampliar un intervalo. Escape cancela la selección.</p><p role="status">{!invalidRange && (fromDate || toDate) ? `${fromDate ? formatDate(fromDate) : 'Inicio'} — ${toDate ? formatDate(toDate) : 'Último cierre'}` : 'Histórico completo'}</p></div>
+      <div id={rangeHelpId} className="flex flex-wrap justify-between gap-2 text-xs text-slate-500"><p>Arrastra para ampliar un intervalo. Doble clic para restablecer. Escape cancela la selección.</p><p role="status">{!invalidRange && (fromDate || toDate) ? `${fromDate ? formatDate(fromDate) : 'Inicio'} — ${toDate ? formatDate(toDate) : 'Último cierre'}` : 'Histórico completo'}</p></div>
 
       {!invalidRange && visiblePoints.length === 0 ? (
         <p className="rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500">No hay cotizaciones en el rango seleccionado.</p>
       ) : !invalidRange && (
-        <MarketChartRange points={visiblePoints} descriptionId={rangeHelpId} onSelect={(from, to) => { setFromDate(from); setToDate(to) }}>
+        <MarketChartRange points={visiblePoints} descriptionId={rangeHelpId} onSelect={(from, to) => { setFromDate(from); setToDate(to) }} onReset={() => selectPeriod(null)}>
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={visiblePoints} margin={{ top: 12, right: 18, left: 6, bottom: 4 }}>
               <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="4 4" vertical={false} />
@@ -129,15 +131,15 @@ export default function MarketPriceChart({
               <YAxis width={82} tick={{ fontSize: 11, fill: 'var(--chart-muted)' }} tickFormatter={(value: number) => formatCompactCurrency(value, currency)} domain={['auto', 'auto']} axisLine={false} tickLine={false} />
               <Tooltip content={<MarketTooltip currency={currency} transactionCurrency={transactionCurrency} />} />
               <Line type="monotone" dataKey="close" name="Cotización" stroke="var(--chart-line)" strokeWidth={2.5} dot={false} activeDot={{ r: 4, fill: 'var(--chart-accent)' }} isAnimationActive={false} />
-              <Line type="linear" dataKey="buyMarker" name="Compra" stroke="transparent" strokeWidth={0} dot={<TradeDot direction="BUY" />} activeDot={<TradeDot direction="BUY" active />} isAnimationActive={false} />
-              <Line type="linear" dataKey="sellMarker" name="Venta" stroke="transparent" strokeWidth={0} dot={<TradeDot direction="SELL" />} activeDot={<TradeDot direction="SELL" active />} isAnimationActive={false} />
+              {showTrades && <Line type="linear" dataKey="buyMarker" name="Compra" stroke="transparent" strokeWidth={0} dot={<TradeDot direction="BUY" />} activeDot={<TradeDot direction="BUY" active />} isAnimationActive={false} />}
+              {showTrades && <Line type="linear" dataKey="sellMarker" name="Venta" stroke="transparent" strokeWidth={0} dot={<TradeDot direction="SELL" />} activeDot={<TradeDot direction="SELL" active />} isAnimationActive={false} />}
             </ComposedChart>
           </ResponsiveContainer>
         </MarketChartRange>
       )}
 
       <p className="text-xs leading-5 text-slate-500">
-        Los círculos marcan tus compras y ventas sobre el cierre de la referencia. Pasa el ratón para ver las operaciones de cada fecha. En días sin cotización se usa el cierre anterior disponible. El precio unitario original aparece en el detalle y no es directamente comparable si elegiste un producto distinto. También puedes elegir el intervalo con los campos de fecha.
+        {showTrades ? 'Los círculos marcan tus compras y ventas sobre el cierre de la referencia. Pasa el ratón para ver las operaciones de cada fecha. En días sin cotización se usa el cierre anterior disponible. El precio unitario original aparece en el detalle y no es directamente comparable si elegiste un producto distinto. También puedes elegir el intervalo con los campos de fecha.' : 'Producto en seguimiento: consultar esta curva no crea activos ni operaciones en tu cartera. Los precios son cierres diarios del proveedor, en la divisa indicada.'}
       </p>
     </div>
   )

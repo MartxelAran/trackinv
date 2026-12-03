@@ -208,6 +208,9 @@ El proyecto se encuentra en una fase inicial de desarrollo (MVP).
 
 - [x] Acceso privado con sesión, contraseñas con hash y protección CSRF.
 - [x] Varias carteras por usuario, con nombre y objetivo, y datos aislados en la API.
+- [x] Evolución histórica del capital neto y del valor estimado por cartera y divisa.
+- [x] Exportación CSV y copia JSON recuperable en una cartera independiente.
+- [x] Lista de seguimiento por cartera, con consulta explícita de históricos.
 - [x] Creación del proyecto frontend con React y TypeScript.
 - [x] Configuración de Vite.
 - [x] Instalación de Tailwind CSS.
@@ -243,7 +246,33 @@ También existen importadores específicos de MyInvestor y Trade Republic, anál
 
 La interfaz permite consultar activos y operaciones, editar el símbolo de mercado y crear activos y operaciones desde la entrada manual. Transacciones también permite editar y eliminar operaciones con revisión y confirmación; siguen pendientes los formularios generales de edición y borrado de activos. Hay pruebas unitarias y de integración de integridad del historial, permisos, importaciones, objetivos, rebalanceo, aportaciones y cotizaciones. La cobertura se amplía de forma incremental y no constituye una validación de todos los posibles escenarios financieros.
 
-### Interfaz y navegación
+### Evolución de la cartera
+
+**Evolución** reconstruye el histórico diario desde las operaciones de la cartera seleccionada, con intervalos y divisas independientes. Compara el capital neto (compras menos ventas) con el valor estimado de las unidades que se conservan. El resultado económico estimado añade ventas y dividendos netos y resta compras y comisiones independientes; no representa una rentabilidad TWR ni un valor oficial. El gráfico admite arrastre para ampliar y doble clic para restablecer el intervalo consultado.
+
+El backend utiliza `BigDecimal`, lotes FIFO y la evolución del instrumento de referencia desde cada compra, sin multiplicar las unidades del fondo por el precio bruto de un ETF distinto. Las ventas parciales reducen los lotes correspondientes. No incluye efectivo externo ni supone reinversiones de dividendos. Una comparación entre valor y capital neto, por sí sola, no equivale a beneficio cuando existen retiradas, ventas o dividendos.
+
+`GET /api/portfolio/evolution?from=AAAA-MM-DD&to=AAAA-MM-DD` lee únicamente la caché: no consume consultas de Twelve Data. Los cierres y, cuando proceda, el cambio EUR/USD deben estar disponibles en la fecha correspondiente o en los siete días anteriores, sin usar datos futuros. Si faltan precios de compra o de valoración, la divisa es incompatible o las cantidades son incompletas, el valor agregado se devuelve nulo y la curva se interrumpe; no se presenta la suma parcial como valor de toda la cartera. Las operaciones futuras se excluyen hasta su fecha y se señalan. El intervalo máximo es de 100 años; las fechas se pueden acotar para consultar un historial más reciente. Desde **Cotizaciones** se pueden actualizar explícitamente las referencias necesarias.
+
+### Exportación y recuperación
+
+**Copias y exportación** exporta la cartera seleccionada. Cambia de cartera en el encabezado para copiar otra. El JSON `trackinv-portfolio`, versión 1, incluye activos separados por sus identificadores, operaciones originales con importes decimales como texto, objetivo, pesos objetivo, planes de aportaciones y sus vínculos, y seguimiento. No incluye cuentas de acceso, contraseñas, claves API, preferencias locales de interfaz ni la caché compartida de mercado. Los identificadores internos y las referencias de importación se reasignan al recuperar para aislar la nueva cartera; no se recalculan netos a partir de unidades y precio ni se modifican notas o marcas de fiabilidad. Las referencias nuevas pertenecen a la cartera recuperada; para evitar duplicados, revisa las coincidencias antes de volver a importar archivos del broker en esa copia.
+
+La recuperación admite JSON de hasta 10 MB: primero valida y muestra el contenido sin guardar. Al confirmar, crea una cartera independiente en el usuario autenticado, sin mezclar ni borrar las existentes. La operación es transaccional; valida relaciones, precisión decimal, cronología y unidades suficientes antes de guardar. La huella del archivo, por usuario, impide recuperar dos veces el mismo archivo y las recuperaciones concurrentes del mismo usuario se serializan. **Abrir cartera recuperada** la selecciona en el espacio de trabajo. Los límites de una copia son 5.000 activos, 50.000 operaciones, 1.000 planes, 12.000 vínculos y 1.000 productos en seguimiento.
+
+Los CSV de activos y operaciones usan UTF-8 con BOM, separador `;`, campos entre comillas y protección de celdas que puedan interpretarse como fórmulas. Sirven para consulta en hojas de cálculo; el formato de recuperación es el JSON, que conserva los decimales sin conversiones de JavaScript o Excel.
+
+API: `GET /api/portfolio/backup`, `GET /api/portfolio/backup/assets.csv`, `GET /api/portfolio/backup/transactions.csv`, `POST /api/portfolio/backup/preview` (multipart `file`) y `POST /api/portfolio/backup/restore` (multipart `file`, `digest` de la revisión). La lectura exige sesión y cartera propia; revisar y recuperar exigen sesión y CSRF. Una copia puede recuperarse en otro usuario únicamente si este dispone del archivo y confirma su recuperación, sin confiar en identificadores de usuarios o carteras del archivo.
+
+### Lista de seguimiento
+
+**Seguimiento** permite guardar nombre, símbolo de mercado, divisa y notas por cartera. Puedes usar el buscador existente o introducir los datos manualmente. Guardar, listar o quitar productos no crea activos ni operaciones y no consulta al proveedor. **Ver curva** consulta explícitamente el histórico con la misma caché y restricciones de acceso del proveedor; muestra cierres reales en la divisa informada y avisos del proveedor. Se conserva la separación entre las inversiones registradas y los productos que solo se observan. Los símbolos repetidos en la misma cartera y divisa se rechazan.
+
+API: `GET /api/watchlist`, `POST /api/watchlist`, `DELETE /api/watchlist/{id}` y `POST /api/watchlist/{id}/history`. Todas las operaciones están aisladas por la cartera activa; las escrituras y consultas explícitas del proveedor requieren CSRF.
+
+La migración `infrastructure/migrations/005_evolution_backup_watchlist.sql` crea únicamente las tablas de seguimiento y recibos de recuperación. En desarrollo `ddl-auto=update` crea las tablas al reiniciar el backend. La evolución reutiliza el índice existente de precios y no requiere duplicar posiciones ni guardar un histórico financiero paralelo.
+
+### Presentación y navegación
 
 La interfaz utiliza un sistema visual común de tarjetas, tipografía, colores y encabezados. El resumen destaca el capital neto registrado por divisa, distingue el recuento de activos de su valor de mercado y ofrece accesos a objetivos, aportaciones y cotizaciones. Los datos siguen procediendo de la API; las formas decorativas no representan gráficos de rendimiento.
 
@@ -256,6 +285,8 @@ Las posiciones utilizan iniciales de cada activo como identificador visual, sin 
 En la curva del producto, las compras se representan con círculos pequeños y las ventas con aros, que se distinguen incluso cuando coinciden en el mismo cierre. El detalle al pasar el ratón conserva las operaciones originales y sus advertencias. Arrastrar con el botón izquierdo sobre el gráfico previsualiza un intervalo y amplía ese rango al soltar, en cualquiera de los dos sentidos. Escape cancela la selección; **Restablecer rango** o **Todo** recupera el histórico completo. Los campos de fecha y los periodos rápidos siguen disponibles, también para uso con teclado o móvil. El zoom filtra las cotizaciones descargadas, sin consultar de nuevo al proveedor ni modificar las operaciones.
 
 La previsualización del arrastre utiliza una capa independiente actualizada mediante `requestAnimationFrame`. Durante el gesto no actualiza el estado de React ni reconstruye el SVG de Recharts; el intervalo se aplica al soltar el ratón. El cálculo de fechas usa los puntos ya visibles, sin recorrer el histórico en cada movimiento.
+
+Un doble clic izquierdo sobre el gráfico restablece el histórico completo, igual que **Restablecer rango** o **Todo**, también si el intervalo se eligió mediante fechas o periodos rápidos.
 
 El inicio utiliza una composición compacta que se adapta al alto disponible en escritorio (a partir de 1024 × 600 px útiles). Muestra dos posiciones y dos operaciones recientes, con sus recuentos totales. **Ver todas** en posiciones abre el detalle completo en un diálogo; el historial completo de operaciones permanece en Transacciones. El selector de divisa muestra cada capital por separado, sin sumar monedas distintas. Las tarjetas y los accesos rápidos tienen tamaños acotados, sin ocultar información mediante un recorte global. En móvil y en ventanas de menor altura se mantiene la disposición vertical para conservar la legibilidad. Crear o editar carteras abre un panel flotante que no desplaza el resumen.
 

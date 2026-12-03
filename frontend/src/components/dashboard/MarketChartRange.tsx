@@ -4,10 +4,11 @@ import type { ReactNode } from 'react'
 type Selection = { pointerId: number; left: number; width: number; startX: number; startIndex: number; endIndex: number; x: number }
 
 /** Keep the drag preview outside Recharts: moving the pointer must not redraw the price history. */
-export default function MarketChartRange({ points, descriptionId, onSelect, children }: {
+export default function MarketChartRange({ points, descriptionId, onSelect, onReset, children }: {
   points: { date: string }[]
   descriptionId: string
   onSelect: (from: string, to: string) => void
+  onReset: () => void
   children: ReactNode
 }) {
   const root = useRef<HTMLDivElement>(null)
@@ -47,6 +48,12 @@ export default function MarketChartRange({ points, descriptionId, onSelect, chil
   }
 
   return <div ref={root} aria-label="Gráfico del producto: seleccionar rango" aria-describedby={descriptionId} tabIndex={0}
+    onDoubleClickCapture={event => {
+      if (event.button !== 0) return
+      event.preventDefault(); event.stopPropagation()
+      clear()
+      onReset()
+    }}
     onPointerDownCapture={event => {
       if (event.pointerType !== 'mouse' || event.button !== 0 || points.length < 2) return
       const bounds = event.currentTarget.querySelector('.recharts-cartesian-grid')?.getBoundingClientRect()

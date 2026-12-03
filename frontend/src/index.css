@@ -154,13 +154,22 @@ html[data-theme="dark"] :is(.portfolio-hero, .login-story) { background: #23272e
   .dashboard-preview-row { padding-block: 5px; }
   .dashboard-shortcuts a { min-height: 24px; }
 }
+@media (min-width: 1024px) and (min-height: 700px) and (max-height: 849px) {
+  .sidebar-links { display: flex; flex-direction: column; gap: 12px; padding-block: 10px; }
+  .sidebar-links > div { margin-block: 0; }
+  .sidebar-links > div > p { margin-bottom: 6px; }
+  .sidebar-links > div > div { display: grid; gap: 2px; }
+  .sidebar-links .nav-link { min-height: 34px; margin-block: 0; }
+}
 @media (min-width: 1024px) and (min-height: 600px) and (max-height: 699px) {
   .dashboard-overview { grid-template-rows: auto minmax(156px, 190px) auto minmax(160px, 220px) auto; gap: 8px; padding-block: 12px; }
   .dashboard-top > .portfolio-hero { padding-block: 12px; gap: 4px; }
   .dashboard-top > .surface { padding-block: 12px; }
-  .sidebar-links { display: flex; flex-direction: column; gap: 12px; padding-block: 12px; }
+  .sidebar-links { display: flex; flex-direction: column; gap: 8px; padding-block: 8px; }
   .sidebar-links > div { margin-block: 0; }
-  .sidebar-links .nav-link { min-height: 36px; }
+  .sidebar-links .nav-link { min-height: 28px; margin-block: 0; font-size: 12px; }
+  .sidebar-links > div > p { margin-bottom: 4px; }
+  .sidebar-links > div > div { display: grid; gap: 2px; }
 }
 @media (max-width: 1023px) {
   .workspace-content { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }

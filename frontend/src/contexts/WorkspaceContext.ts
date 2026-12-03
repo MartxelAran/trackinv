@@ -10,6 +10,7 @@ export type Workspace = {
   activePortfolio: Portfolio | null
   selectPortfolio: (id: number) => void
   savePortfolio: (input: PortfolioInput, id?: number) => Promise<void>
+  refreshPortfolios: () => Promise<void>
   signIn: (email: string, password: string) => Promise<void>
   setup: (input: SetupInput) => Promise<void>
   signOut: () => Promise<void>
