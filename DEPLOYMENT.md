@@ -36,6 +36,7 @@ El Dockerfile compila React, copia `dist` a los recursos estáticos de Spring Bo
 | `DATABASE_JDBC_URL` | URL JDBC de la base Neon, sin usuario ni contraseña dentro de la URL. Ejemplo abajo. |
 | `DATABASE_USERNAME` | Usuario de la conexión de Neon. |
 | `DATABASE_PASSWORD` | Contraseña de ese usuario. |
+| `BREVO_API_KEY` | Clave API de Brevo para correo transaccional; se guarda solo en el servidor. No uses la clave SMTP. |
 | `TWELVE_DATA_API_KEY` | Tu clave de Twelve Data. Se guarda únicamente en el servidor. Si aún no tienes clave, puedes dejarla vacía o quitar esta variable; las funciones de mercado indicarán que falta configuración. |
 
 Ejemplo **sin credenciales**, sustituyendo host y nombre de base:
@@ -76,9 +77,7 @@ Pulsa **Deploy** y espera al estado saludable. Las credenciales y la clave de me
 
 El frontend utiliza `/api` en el mismo origen; no necesitas otra URL de API ni configurar CORS. Las rutas públicas de React solo entregan la interfaz. La API sigue comprobando sesión, CSRF en escrituras y propiedad de cada cartera.
 
-El registro exige confirmar el email antes de acceder. Configura `TRACKINV_PUBLIC_URL` con la URL HTTPS real de Render y `TRACKINV_MAIL_FROM`, `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME` y `SPRING_MAIL_PASSWORD` con los datos del remitente y proveedor SMTP. El registro queda cerrado si no hay remitente o servidor SMTP; un fallo al enviar el primer correo revierte el alta. La recuperación de contraseña por correo todavía no está disponible.
-
-Render Free bloquea SMTP en los puertos 25, 465 y 587. El Blueprint propone 2525: necesitas un proveedor que lo admita con STARTTLS y un remitente verificado; comprueba sus condiciones y límites. No basta con poner una cuenta de Gmail en esas variables. Véase [la documentación de Render](https://render.com/articles/can-i-send-email-over-smtp-from-render) y [la guía de configuración](AUTH_SECURITY.md). El envío real depende de esa configuración; el buzón local de pruebas no envía correos a Internet.
+El registro exige confirmar el email antes de acceder. Configura `TRACKINV_PUBLIC_URL` con la URL HTTPS real de Render, `TRACKINV_MAIL_FROM` con un remitente registrado y verificado en Brevo, y `BREVO_API_KEY` con una clave API de Brevo. El backend usa la API HTTPS de Brevo; no uses la clave SMTP. El registro queda cerrado si falta la clave API o el remitente; un fallo al enviar el primer correo revierte el alta. Brevo puede exigir autenticación del dominio remitente o sustituir remitentes de dominios gratuitos. La recuperación de contraseña por correo todavía no está disponible.
 
 El Blueprint genera `TRACKINV_MFA_ENCRYPTION_KEY` para proteger las claves del autenticador. Conserva este valor entre despliegues y guarda una copia segura fuera del repositorio. Cambiarlo sin una migración de claves impide descifrar los segundos factores existentes. El usuario activa TOTP desde **Perfil → Seguridad de la cuenta** y guarda sus diez códigos de recuperación.
 

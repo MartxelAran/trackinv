@@ -21,13 +21,7 @@ services:
         generateValue: true
       - key: TRACKINV_MAIL_FROM
         sync: false
-      - key: SPRING_MAIL_HOST
-        sync: false
-      - key: SPRING_MAIL_PORT
-        value: "2525"
-      - key: SPRING_MAIL_USERNAME
-        sync: false
-      - key: SPRING_MAIL_PASSWORD
+      - key: BREVO_API_KEY
         sync: false
       - key: DATABASE_JDBC_URL
         sync: false

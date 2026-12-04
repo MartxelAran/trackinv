@@ -59,23 +59,18 @@ docker compose -f infrastructure/mail-compose.yml down
 
 ## Enviar correos reales
 
-Configura un proveedor SMTP y un remitente autorizado por ese proveedor. Usa variables del entorno en producción:
+En producción, el backend usa la API HTTPS de Brevo. Registra y verifica un remitente en Brevo y crea una clave API (no una clave SMTP). Configura estas variables en Render:
 
 | Variable | Contenido |
 |---|---|
 | `TRACKINV_PUBLIC_URL` | URL pública HTTPS de la plataforma, sin rutas ni parámetros, por ejemplo `https://tu-app.onrender.com`. No se obtiene del encabezado Host de las peticiones. |
 | `TRACKINV_MAIL_FROM` | Dirección de remitente admitida y verificada por el proveedor. |
-| `SPRING_MAIL_HOST` | Host SMTP del proveedor. |
-| `SPRING_MAIL_PORT` | Puerto SMTP; en Render Free necesitas una alternativa admitida como 2525. |
-| `SPRING_MAIL_USERNAME` | Usuario SMTP. |
-| `SPRING_MAIL_PASSWORD` | Credencial SMTP; puede ser distinta de la contraseña del correo. |
-| `TRACKINV_SMTP_AUTH` | `true` para SMTP real con autenticación. |
-| `TRACKINV_SMTP_STARTTLS` | `true` para exigir STARTTLS. No desactivarlo en un servidor SMTP público. |
+| `BREVO_API_KEY` | Clave API de Brevo. Se envía en el encabezado HTTPS al backend de Brevo; no la pongas en el frontend ni en Git. |
 | `TRACKINV_MFA_ENCRYPTION_KEY` | Secreto aleatorio de al menos 32 caracteres, estable entre despliegues. El Blueprint genera uno. |
 
-Render Free bloquea los puertos SMTP 25, 465 y 587. El Blueprint usa 2525; verifica que tu proveedor lo soporte con STARTTLS. No se ha realizado un envío real desde Render ni se ha creado una cuenta de correo externa. Si tu proveedor solo permite los puertos bloqueados, necesitarás otro alojamiento, un plan compatible o una integración futura por API HTTPS. Consulta las [restricciones de Render](https://render.com/articles/can-i-send-email-over-smtp-from-render).
+Las llamadas a la API de Brevo usan HTTPS por el puerto 443, por lo que no dependen de los puertos SMTP bloqueados en Render Free. Brevo debe tener habilitado el correo transaccional y aceptar el remitente registrado. Si se usa un dominio gratuito sin autenticar, Brevo puede reescribir el remitente o limitar la entrega; consulta sus requisitos de remitentes y DKIM.
 
-Si falta SMTP o remitente se oculta el registro público y la API rechaza el alta. Si el primer envío falla, la transacción revierte usuario y cartera. Un fallo de reenvío no elimina la cuenta ni su enlace anterior. Los reenvíos responden de forma genérica para cuentas desconocidas, verificadas o pendientes; una cuenta pendiente recibe como máximo un envío por minuto. También hay un límite de cinco solicitudes por IP cada hora. Los nuevos enlaces anulan los anteriores.
+En desarrollo local, si no hay `BREVO_API_KEY`, el backend conserva el modo SMTP para el buzón de pruebas de `infrastructure/mail-compose.yml`. En producción, Render configura la clave API y se usa Brevo por HTTPS. Si faltan proveedor o remitente se oculta el registro público y la API rechaza el alta. Si el primer envío falla, la transacción revierte usuario y cartera. Un fallo de reenvío no elimina la cuenta ni su enlace anterior. Los reenvíos responden de forma genérica para cuentas desconocidas, verificadas o pendientes; una cuenta pendiente recibe como máximo un envío por minuto. También hay un límite de cinco solicitudes por IP cada hora. Los nuevos enlaces anulan los anteriores.
 
 ## Protección de datos y sesiones
 

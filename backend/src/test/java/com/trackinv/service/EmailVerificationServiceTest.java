@@ -12,8 +12,10 @@ import static org.mockito.Mockito.*;
 
 class EmailVerificationServiceTest {
     @Test void missingSmtpDoesNotGenerateUnusableVerificationLinks() {
-        @SuppressWarnings("unchecked") ObjectProvider<JavaMailSender> provider = mock(ObjectProvider.class);
-        var service = new EmailVerificationService(mock(AppUserRepository.class), provider, Clock.systemUTC(), "http://localhost:5173", "no-reply@example.test");
+        var sender = mock(BrevoTransactionalEmailSender.class);
+        @SuppressWarnings("unchecked") ObjectProvider<JavaMailSender> smtp = mock(ObjectProvider.class);
+        var service = new EmailVerificationService(mock(AppUserRepository.class), sender, smtp, Clock.systemUTC(),
+                "http://localhost:5173", "no-reply@example.test");
         var user = new AppUser(); user.setEmail("new@example.test");
         assertThat(service.available()).isFalse();
         assertThatThrownBy(() -> service.issue(user)).isInstanceOfSatisfying(ResponseStatusException.class,
@@ -21,8 +23,10 @@ class EmailVerificationServiceTest {
         assertThat(user.getVerificationTokenHash()).isNull();
     }
     @Test void publicVerificationLinksRequireHttpsOutsideLocalhost() {
-        @SuppressWarnings("unchecked") ObjectProvider<JavaMailSender> provider = mock(ObjectProvider.class);
-        assertThatThrownBy(() -> new EmailVerificationService(mock(AppUserRepository.class), provider, Clock.systemUTC(), "http://my-app.example", ""))
+        var sender = mock(BrevoTransactionalEmailSender.class);
+        @SuppressWarnings("unchecked") ObjectProvider<JavaMailSender> smtp = mock(ObjectProvider.class);
+        assertThatThrownBy(() -> new EmailVerificationService(mock(AppUserRepository.class), sender, smtp, Clock.systemUTC(),
+                "http://my-app.example", ""))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 }
