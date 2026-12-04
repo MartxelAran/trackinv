@@ -75,8 +75,9 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
   }
 
   async function signIn(email: string, password: string) {
-    await account.login(email, password)
+    if (!await account.login(email, password)) return false
     await load()
+    return true
   }
 
   async function refreshPortfolios() {
@@ -97,6 +98,7 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
   return <WorkspaceContext.Provider value={{ user, status, loading, error, authNotice, portfolios,
     activePortfolio: portfolios.find((item) => item.id === activeId) ?? null,
     selectPortfolio, savePortfolio, refreshPortfolios, signIn, setup, signOut,
+    completeMfa: async (code: string) => { await account.completeMfa(code); await load() },
     register: (input: RegistrationInput) => account.registerAccount(input),
     retry: () => { setError(null); setLoading(true); void load() },
   }}>{children}</WorkspaceContext.Provider>

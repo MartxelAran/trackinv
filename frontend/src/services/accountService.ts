@@ -17,7 +17,13 @@ export async function refreshCsrf() {
 }
 export async function login(email: string, password: string) {
   await refreshCsrf()
-  await apiClient.post('/auth/login', new URLSearchParams({ username: email.trim().toLowerCase(), password }))
+  const response = await apiClient.post('/auth/login', new URLSearchParams({ username: email.trim().toLowerCase(), password }))
+  await refreshCsrf()
+  return response.status !== 202
+}
+export async function completeMfa(code: string) {
+  await refreshCsrf()
+  await apiClient.post('/auth/mfa/challenge', { code })
   await refreshCsrf()
 }
 export async function setupAccount(input: SetupInput) {

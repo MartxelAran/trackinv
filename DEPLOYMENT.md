@@ -76,13 +76,21 @@ Pulsa **Deploy** y espera al estado saludable. Las credenciales y la clave de me
 
 El frontend utiliza `/api` en el mismo origen; no necesitas otra URL de API ni configurar CORS. Las rutas públicas de React solo entregan la interfaz. La API sigue comprobando sesión, CSRF en escrituras y propiedad de cada cartera.
 
-El registro no verifica el email ni envía correos de recuperación de contraseña. El acceso tiene esperas progresivas por cuenta y límites adicionales por IP; el registro y la configuración inicial también tienen cuotas. Los contadores permanecen en PostgreSQL aunque Render reinicie el proceso. Tomcat procesa la IP reenviada por los proxies internos de confianza, de derecha a izquierda, para evitar confiar en una dirección arbitraria añadida al principio de `X-Forwarded-For`.
+El registro exige confirmar el email antes de acceder. Configura `TRACKINV_PUBLIC_URL` con la URL HTTPS real de Render y `TRACKINV_MAIL_FROM`, `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME` y `SPRING_MAIL_PASSWORD` con los datos del remitente y proveedor SMTP. El registro queda cerrado si no hay remitente o servidor SMTP; un fallo al enviar el primer correo revierte el alta. La recuperación de contraseña por correo todavía no está disponible.
+
+Render Free bloquea SMTP en los puertos 25, 465 y 587. El Blueprint propone 2525: necesitas un proveedor que lo admita con STARTTLS y un remitente verificado; comprueba sus condiciones y límites. No basta con poner una cuenta de Gmail en esas variables. Véase [la documentación de Render](https://render.com/articles/can-i-send-email-over-smtp-from-render) y [la guía de configuración](AUTH_SECURITY.md). El envío real depende de esa configuración; el buzón local de pruebas no envía correos a Internet.
+
+El Blueprint genera `TRACKINV_MFA_ENCRYPTION_KEY` para proteger las claves del autenticador. Conserva este valor entre despliegues y guarda una copia segura fuera del repositorio. Cambiarlo sin una migración de claves impide descifrar los segundos factores existentes. El usuario activa TOTP desde **Perfil → Seguridad de la cuenta** y guarda sus diez códigos de recuperación.
+
+El acceso tiene esperas progresivas por cuenta y límites adicionales por IP; el registro, el reenvío de confirmaciones y la configuración inicial también tienen cuotas. Los contadores permanecen en PostgreSQL aunque Render reinicie el proceso. Tomcat procesa la IP reenviada por los proxies internos de confianza, de derecha a izquierda, para evitar confiar en una dirección arbitraria añadida al principio de `X-Forwarded-For`.
 
 ## Actualizaciones y límites gratuitos
 
 Los despliegues automáticos están desactivados en el Blueprint. Para actualizar, sube el cambio y elige **Manual Deploy → Deploy latest commit** en Render. Si un cambio requiere migración de base de datos, revisa y aplica primero su script; `validate` no sustituye un sistema de migraciones. No vuelvas a ejecutar el esquema inicial sobre una base existente.
 
 Para actualizar una base que ya tenía cuentas antes de incorporar los límites de acceso, ejecuta una vez [infrastructure/migrations/006_auth_security.sql](infrastructure/migrations/006_auth_security.sql) antes del despliegue. Añade la tabla de contadores sin cambiar usuarios ni inversiones. Las bases nuevas creadas con el esquema actual ya la incluyen.
+
+Para incorporar el correo verificado y el segundo factor aplica también [infrastructure/migrations/007_email_verification_mfa.sql](infrastructure/migrations/007_email_verification_mfa.sql) antes del despliegue. Las cuentas existentes siguen pudiendo acceder; las siguientes altas públicas requieren confirmación por correo. Una base nueva con el esquema actual ya incluye estos campos.
 
 Render Free puede suspender el proceso tras un periodo sin visitas. La siguiente entrada tardará más y es posible que tengas que iniciar sesión de nuevo porque las sesiones están en memoria. Las inversiones permanecen en Neon. El sistema de archivos del servicio es efímero; las copias descargadas deben guardarse en tu ordenador u otro almacenamiento duradero.
 

@@ -6,6 +6,8 @@ import { Eye, EyeOff, FolderHeart, LoaderCircle, LockKeyhole, ShieldCheck } from
 import { useWorkspace } from '../contexts/WorkspaceContext'
 import { getImportErrorMessage } from '../services/importService'
 import Brand from '../components/layout/Brand'
+import MfaLogin from '../components/MfaLogin'
+import ResendVerification from '../components/ResendVerification'
 
 const inputClass = 'mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100'
 export default function Login() {
@@ -21,6 +23,7 @@ export default function Login() {
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
   const [registeredEmail, setRegisteredEmail] = useState('')
+  const [secondFactor, setSecondFactor] = useState(false)
   const [cooldown, setCooldown] = useState<{ mode: string; until: number } | null>(null)
   const [now, setNow] = useState(Date.now)
   const pending = useRef(false)
@@ -46,9 +49,9 @@ export default function Login() {
       if (initialSetup) await setup({ email, password, displayName: String(data.get('displayName')).trim(), setupToken: String(data.get('setupToken')), claimExistingData: data.get('claim') === 'on' })
       else if (registering) {
         await register({ email, password, displayName: String(data.get('displayName')).trim() })
-        setRegisteredEmail(email); setSuccess('Tu cuenta se ha creado. Inicia sesión para empezar con tu cartera privada.'); setVisible(false)
+        setRegisteredEmail(email); setSuccess('Revisa tu correo y confirma el email antes de iniciar sesión. El enlace caduca en 24 horas.'); setVisible(false)
         navigate('/login', { replace: true })
-      } else await signIn(email, password)
+      } else if (!await signIn(email, password)) setSecondFactor(true)
     } catch (failure) {
       setError(getImportErrorMessage(failure))
       if (axios.isAxiosError(failure) && failure.response?.status === 429) {
@@ -57,6 +60,7 @@ export default function Login() {
       }
     } finally { pending.current = false; setBusy(false) }
   }
+  if (secondFactor) return <MfaLogin onBack={() => { setSecondFactor(false); setVisible(false); setError(null) }} />
   return <main className="min-h-dvh bg-white">
     <div className="grid min-h-dvh w-full grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,1.05fr)_minmax(420px,0.95fr)] lg:grid-rows-1">
       <section className="login-story flex flex-col justify-between p-6 text-white sm:p-10 lg:p-14 xl:p-20">
@@ -84,7 +88,8 @@ export default function Login() {
         </form>}
         {!initialSetup && !registrationPage && status?.registrationEnabled && <p className="mt-5 text-center text-sm text-slate-500">¿Todavía no tienes cuenta? <Link to="/register" onClick={switchForm} className="font-semibold text-emerald-700">Crear cuenta</Link></p>}
         {registering && <p className="mt-5 text-center text-sm text-slate-500">¿Ya tienes cuenta? <Link to="/login" onClick={switchForm} className="font-semibold text-emerald-700">Iniciar sesión</Link></p>}
-        <p className="mt-6 text-xs leading-5 text-slate-400">Sesiones de {Math.round((status?.sessionIdleSeconds ?? 1800) / 60)} minutos sin actividad y un máximo de {Math.round((status?.sessionAbsoluteSeconds ?? 28800) / 3600)} horas desde el acceso. {registering ? 'El email no se verifica por correo en esta versión.' : 'La recuperación de contraseña por correo todavía no está disponible.'}</p>
+        {!creating && <ResendVerification />}
+        <p className="mt-6 text-xs leading-5 text-slate-400">Sesiones de {Math.round((status?.sessionIdleSeconds ?? 1800) / 60)} minutos sin actividad y un máximo de {Math.round((status?.sessionAbsoluteSeconds ?? 28800) / 3600)} horas desde el acceso. {registering ? 'Recibirás un enlace para confirmar tu email antes de acceder.' : 'La recuperación de contraseña por correo todavía no está disponible.'}</p>
       </section>
     </div>
   </main>

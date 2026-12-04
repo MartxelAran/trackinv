@@ -16,6 +16,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties="server.servlet.session.cookie.secure=true") @AutoConfigureMockMvc @Transactional
 class WebDeploymentIntegrationTest {
     @Autowired MockMvc mvc;
+    @Autowired com.trackinv.repository.AppUserRepository users;
+    private String email;
+    @org.junit.jupiter.api.BeforeEach void createUser() {
+        email = "deployment-" + java.util.UUID.randomUUID() + "@example.test";
+        var user = new com.trackinv.model.AppUser(); user.setEmail(email); user.setDisplayName("Test"); user.setPasswordHash("not-a-login-hash"); users.saveAndFlush(user);
+    }
 
     @Test void publicFrontendCanLoadBeforeLoginAndRefreshEveryReactRoute() throws Exception {
         for(String route:WebAppController.ROUTES) {
@@ -29,10 +35,10 @@ class WebDeploymentIntegrationTest {
     @Test void frontendForwardDoesNotExposeTheApi() throws Exception {
         mvc.perform(get("/api/health")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UP"));
         for(String path:new String[]{"/api/assets","/api/transactions","/api/portfolio/backup","/api/portfolio/evolution","/api/watchlist","/api/does-not-exist"}) mvc.perform(get(path)).andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/does-not-exist").with(user("test@example.test"))).andExpect(status().isNotFound());
+        mvc.perform(get("/api/does-not-exist").with(user(email))).andExpect(status().isNotFound());
         mvc.perform(get("/brand/missing.svg")).andExpect(status().isNotFound());
         mvc.perform(get("/assets/missing.js")).andExpect(status().isNotFound());
-        mvc.perform(post("/api/assets").with(user("test@example.test"))).andExpect(status().isForbidden());
+        mvc.perform(post("/api/assets").with(user(email))).andExpect(status().isForbidden());
         mvc.perform(get("/api/assets").with(request -> { request.setDispatcherType(DispatcherType.FORWARD); return request; })).andExpect(status().isUnauthorized());
     }
     @Test void csrfCookieIsSecureAndSameSiteInTheHttpsConfiguration() throws Exception {

@@ -15,6 +15,20 @@ services:
         value: Europe/Madrid
       - key: TRACKINV_REGISTRATION_ENABLED
         value: "true"
+      - key: TRACKINV_PUBLIC_URL
+        sync: false
+      - key: TRACKINV_MFA_ENCRYPTION_KEY
+        generateValue: true
+      - key: TRACKINV_MAIL_FROM
+        sync: false
+      - key: SPRING_MAIL_HOST
+        sync: false
+      - key: SPRING_MAIL_PORT
+        value: "2525"
+      - key: SPRING_MAIL_USERNAME
+        sync: false
+      - key: SPRING_MAIL_PASSWORD
+        sync: false
       - key: DATABASE_JDBC_URL
         sync: false
       - key: DATABASE_USERNAME

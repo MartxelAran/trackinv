@@ -18,9 +18,11 @@ public class RegistrationService {
     private final PasswordEncoder passwords;
     private final EntityManager entityManager;
     private final boolean enabled;
+    private final EmailVerificationService email;
     public RegistrationService(AppUserRepository users,PortfolioRepository portfolios,PasswordEncoder passwords,EntityManager entityManager,
-                               @Value("${trackinv.registration.enabled:true}") boolean enabled) {
+                               @Value("${trackinv.registration.enabled:true}") boolean enabled, EmailVerificationService email) {
         this.users=users; this.portfolios=portfolios; this.passwords=passwords; this.entityManager=entityManager; this.enabled=enabled;
+        this.email=email;
     }
     public boolean enabled() { return enabled; }
     @Transactional public UserResponse register(RegistrationRequest input) {
@@ -30,7 +32,8 @@ public class RegistrationService {
         entityManager.createNativeQuery("select pg_advisory_xact_lock(724893121)").getSingleResult();
         if(users.count()==0) throw new ResponseStatusException(HttpStatus.CONFLICT,"Primero debe completarse la configuración inicial de la instalación.");
         if(users.findByEmail(input.email()).isPresent()) throw new ResponseStatusException(HttpStatus.CONFLICT,"No se ha podido crear la cuenta con estos datos. Prueba otro email o inicia sesión.");
-        var user=new AppUser(); user.setEmail(input.email()); user.setDisplayName(input.displayName()); user.setPasswordHash(passwords.encode(input.password())); users.saveAndFlush(user);
+        var user=new AppUser(); user.setEmailVerified(false); user.setEmail(input.email()); user.setDisplayName(input.displayName()); user.setPasswordHash(passwords.encode(input.password())); users.saveAndFlush(user);
+        email.issue(user);
         var portfolio=new Portfolio(); portfolio.setOwner(user); portfolio.setName("Mi cartera actual"); portfolio.setDescription("Tu primera cartera personal."); portfolios.save(portfolio);
         return UserResponse.from(user);
     }

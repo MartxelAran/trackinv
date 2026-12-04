@@ -15,7 +15,7 @@ public class AuthAttemptFilter extends OncePerRequestFilter {
     public AuthAttemptFilter(AuthThrottleService throttle) { this.throttle=throttle; }
     private static String path(HttpServletRequest request) { return request.getRequestURI().substring(request.getContextPath().length()); }
     @Override protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !request.getMethod().equals("POST")||!java.util.Set.of("/api/auth/login","/api/auth/register","/api/auth/setup").contains(path(request));
+        return !request.getMethod().equals("POST")||!java.util.Set.of("/api/auth/login","/api/auth/register","/api/auth/setup", "/api/auth/verify-email", "/api/auth/resend-verification").contains(path(request));
     }
     @Override protected void doFilterInternal(HttpServletRequest request,HttpServletResponse response,FilterChain chain) throws ServletException,IOException {
         String action=path(request).substring("/api/auth/".length());

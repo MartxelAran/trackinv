@@ -21,10 +21,11 @@ public class AuthController {
     private final CurrentUserService users;
     private final RegistrationService registration;
     private final AuthSessionPolicy sessions;
-    public AuthController(AccountSetupService setup, CurrentUserService users,RegistrationService registration,AuthSessionPolicy sessions) { this.setup = setup; this.users = users; this.registration=registration; this.sessions=sessions; }
+    private final com.trackinv.service.EmailVerificationService email;
+    public AuthController(AccountSetupService setup, CurrentUserService users,RegistrationService registration,AuthSessionPolicy sessions, com.trackinv.service.EmailVerificationService email) { this.setup = setup; this.users = users; this.registration=registration; this.sessions=sessions; this.email=email; }
 
     @GetMapping("/status")
-    public AuthStatusResponse status() { boolean initialized=setup.initialized(); return new AuthStatusResponse(initialized,setup.configured(),registration.enabled()&&initialized,sessions.idleSeconds(),sessions.absoluteSeconds()); }
+    public AuthStatusResponse status() { boolean initialized=setup.initialized(); return new AuthStatusResponse(initialized,setup.configured(),registration.enabled()&&initialized&&email.available(),sessions.idleSeconds(),sessions.absoluteSeconds()); }
 
     @GetMapping("/csrf")
     public Map<String, String> csrf(CsrfToken token) { return Map.of("token", token.getToken(), "headerName", token.getHeaderName()); }

@@ -6,10 +6,10 @@ import org.springframework.web.bind.annotation.GetMapping;
 /** Forward only known React routes. Missing API paths and static files must keep their own 404s. */
 @Controller
 public class WebAppController {
-    public static final String[] ROUTES = {"/", "/login", "/register", "/dashboard", "/portfolio", "/transactions",
+    public static final String[] ROUTES = {"/", "/login", "/register", "/verify-email", "/security", "/dashboard", "/portfolio", "/transactions",
             "/analysis", "/evolution", "/backup", "/watchlist", "/planning", "/contributions", "/market-status", "/import"};
 
-    @GetMapping({"/", "/login", "/register", "/dashboard", "/portfolio", "/transactions", "/analysis", "/evolution",
+    @GetMapping({"/", "/login", "/register", "/verify-email", "/security", "/dashboard", "/portfolio", "/transactions", "/analysis", "/evolution",
             "/backup", "/watchlist", "/planning", "/contributions", "/market-status", "/import"})
     public String index() { return "forward:/index.html"; }
 }

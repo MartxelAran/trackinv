@@ -15,10 +15,11 @@ class RegistrationServiceTest {
     private final PortfolioRepository portfolios = mock(PortfolioRepository.class);
     private final PasswordEncoder passwords = mock(PasswordEncoder.class);
     private final EntityManager entityManager = mock(EntityManager.class);
+    private final EmailVerificationService email = mock(EmailVerificationService.class);
     private final RegistrationRequest request = new RegistrationRequest("new@example.test", "New investor", "a-long-private-password");
 
     @Test void disabledRegistrationRejectsRequestsBeforeDatabaseOrHashWork() {
-        var service = new RegistrationService(users, portfolios, passwords, entityManager, false);
+        var service = new RegistrationService(users, portfolios, passwords, entityManager, false, email);
         assertThatThrownBy(() -> service.register(request)).isInstanceOfSatisfying(ResponseStatusException.class,
                 exception -> org.assertj.core.api.Assertions.assertThat(exception.getStatusCode().value()).isEqualTo(403));
         verifyNoInteractions(users, portfolios, passwords, entityManager);
@@ -27,7 +28,7 @@ class RegistrationServiceTest {
     @Test void publicRegistrationCannotReplaceInitialOwnerSetup() {
         when(entityManager.createNativeQuery(anyString())).thenReturn(mock(Query.class));
         when(users.count()).thenReturn(0L);
-        var service = new RegistrationService(users, portfolios, passwords, entityManager, true);
+        var service = new RegistrationService(users, portfolios, passwords, entityManager, true, email);
         assertThatThrownBy(() -> service.register(request)).isInstanceOfSatisfying(ResponseStatusException.class,
                 exception -> org.assertj.core.api.Assertions.assertThat(exception.getStatusCode().value()).isEqualTo(409));
         verify(users, never()).saveAndFlush(any());

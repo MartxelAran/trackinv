@@ -1,0 +1,7 @@
+# Optional local-only SMTP inbox. No external emails are sent by this service.
+services:
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"

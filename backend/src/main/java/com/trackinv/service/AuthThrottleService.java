@@ -44,11 +44,12 @@ public class AuthThrottleService {
         Instant now = clock.instant();
         prune(now);
         return transaction.execute(status -> {
-            int quota = action.equals("login") ? 30 : 5;
-            Duration window = action.equals("register") ? REGISTRATION_WINDOW : LOGIN_WINDOW;
+            boolean accountLimited = action.equals("login") || action.equals("mfa") || action.equals("security");
+            int quota = accountLimited ? 30 : 5;
+            Duration window = action.equals("register") || action.equals("resend-verification") ? REGISTRATION_WINDOW : LOGIN_WINDOW;
             long retry = consume(key(action + "-ip", address), now, quota, window, false);
-            if (retry > 0 || !action.equals("login")) return retry;
-            return consume(key("login-account", normalize(username)), now, 5, LOGIN_WINDOW, true);
+            if (retry > 0 || !accountLimited) return retry;
+            return consume(key(action + "-account", normalize(username)), now, 5, LOGIN_WINDOW, true);
         });
     }
 
