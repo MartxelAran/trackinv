@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import axios from 'axios'
 import * as account from '../services/accountService'
 import { getImportErrorMessage } from '../services/importService'
-import type { AccountStatus, Portfolio, PortfolioInput, SetupInput, User } from '../types/workspace'
+import type { AccountStatus, Portfolio, PortfolioInput, SetupInput, User, RegistrationInput } from '../types/workspace'
 import { WorkspaceContext } from './WorkspaceContext'
 
 function remember(userId: number, portfolioId: number) {
@@ -15,6 +15,7 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
   const [status, setStatus] = useState<AccountStatus | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [authNotice, setAuthNotice] = useState<string | null>(null)
   const [portfolios, setPortfolios] = useState<Portfolio[]>([])
   const [activeId, setActiveId] = useState<number | null>(null)
 
@@ -38,6 +39,7 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
       setPortfolios(available)
       setUser(authenticated)
       setError(null)
+      setAuthNotice(null)
     } catch (requestError) { setError(getImportErrorMessage(requestError)) }
     finally { setLoading(false) }
   }, [])
@@ -51,6 +53,7 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
   useEffect(() => {
     function expired() {
       account.selectApiPortfolio(null); setUser(null); setPortfolios([]); setActiveId(null)
+      setAuthNotice('Tu sesión ha caducado o ya no es válida. Vuelve a iniciar sesión para continuar.')
     }
     window.addEventListener('trackinv:session-expired', expired)
     return () => window.removeEventListener('trackinv:session-expired', expired)
@@ -88,11 +91,13 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
   async function signOut() {
     await account.logout()
     setUser(null); setPortfolios([]); setActiveId(null)
+    setAuthNotice(null)
   }
 
-  return <WorkspaceContext.Provider value={{ user, status, loading, error, portfolios,
+  return <WorkspaceContext.Provider value={{ user, status, loading, error, authNotice, portfolios,
     activePortfolio: portfolios.find((item) => item.id === activeId) ?? null,
     selectPortfolio, savePortfolio, refreshPortfolios, signIn, setup, signOut,
+    register: (input: RegistrationInput) => account.registerAccount(input),
     retry: () => { setError(null); setLoading(true); void load() },
   }}>{children}</WorkspaceContext.Provider>
 }

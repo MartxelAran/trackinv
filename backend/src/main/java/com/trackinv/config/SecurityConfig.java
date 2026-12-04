@@ -13,10 +13,20 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import java.util.Locale;
+import com.trackinv.controller.WebAppController;
+import jakarta.servlet.DispatcherType;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpMethod;
+import com.trackinv.service.AuthThrottleService;
+import com.trackinv.service.AuthSessionPolicy;
+import org.springframework.security.web.context.SecurityContextHolderFilter;
+import org.springframework.security.web.csrf.CsrfFilter;
+import java.time.Clock;
 
 @Configuration
 public class SecurityConfig {
     @Bean public PasswordEncoder passwordEncoder() { return new BCryptPasswordEncoder(12); }
+    @Bean public Clock securityClock() { return Clock.systemUTC(); }
 
     @Bean
     public UserDetailsService userDetailsService(AppUserRepository users) {
@@ -26,13 +36,26 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http,
+            @Value("${server.servlet.session.cookie.secure:false}") boolean secureCookies,
+            AuthThrottleService throttle,AuthSessionPolicy sessions) throws Exception {
+        var csrfCookies = CookieCsrfTokenRepository.withHttpOnlyFalse();
+        csrfCookies.setCookieCustomizer(cookie -> cookie.secure(secureCookies).sameSite("Lax"));
         http.authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/auth/status", "/api/auth/csrf", "/api/auth/setup", "/api/auth/login").permitAll()
+                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                .requestMatchers(request -> request.getDispatcherType() == DispatcherType.FORWARD
+                        && "/index.html".equals(request.getServletPath())).permitAll()
+                .requestMatchers("/api/auth/status", "/api/auth/csrf", "/api/auth/setup", "/api/auth/login", "/api/auth/register").permitAll()
+                .requestMatchers(HttpMethod.GET, WebAppController.ROUTES).permitAll()
+                .requestMatchers(HttpMethod.HEAD, WebAppController.ROUTES).permitAll()
+                .requestMatchers(HttpMethod.GET, "/index.html", "/assets/**", "/brand/**", "/favicon.ico", "/favicon.svg", "/api/health").permitAll()
+                .requestMatchers(HttpMethod.HEAD, "/index.html", "/assets/**", "/brand/**", "/favicon.ico", "/favicon.svg", "/api/health").permitAll()
                 .anyRequest().authenticated())
-            .csrf(csrf -> csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+            .csrf(csrf -> csrf.csrfTokenRepository(csrfCookies)
                     .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
             .requestCache(cache -> cache.disable())
+            .addFilterAfter(new AuthSessionFilter(sessions,secureCookies),SecurityContextHolderFilter.class)
+            .addFilterAfter(new AuthAttemptFilter(throttle),CsrfFilter.class)
             .exceptionHandling(errors -> errors
                 .authenticationEntryPoint((request, response, exception) -> {
                     response.setStatus(401); response.setContentType("application/problem+json;charset=UTF-8");
@@ -42,8 +65,15 @@ public class SecurityConfig {
                     response.setStatus(403); response.setContentType("application/problem+json;charset=UTF-8");
                     response.getWriter().write("{\"status\":403,\"detail\":\"La solicitud no es válida. Recarga la página y vuelve a intentarlo.\"}");
                 }))
-            .formLogin(login -> login.loginProcessingUrl("/api/auth/login")
-                .successHandler((request, response, authentication) -> response.setStatus(204))
+            .formLogin(login -> login.loginPage("/login").loginProcessingUrl("/api/auth/login")
+                .successHandler((request, response, authentication) -> {
+                    sessions.authenticated(request);
+                    try { throttle.loginSucceeded(authentication.getName()); response.setStatus(204); }
+                    catch(org.springframework.dao.DataAccessException|org.springframework.transaction.TransactionException exception) {
+                        request.getSession().invalidate(); org.springframework.security.core.context.SecurityContextHolder.clearContext();
+                        AuthAttemptFilter.problem(response,503,"No se puede completar el acceso en este momento. Inténtalo más tarde.");
+                    }
+                })
                 .failureHandler((request, response, exception) -> {
                     response.setStatus(401); response.setContentType("application/problem+json;charset=UTF-8");
                     response.getWriter().write("{\"status\":401,\"detail\":\"Email o contraseña incorrectos.\"}");

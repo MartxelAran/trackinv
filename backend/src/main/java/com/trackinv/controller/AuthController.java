@@ -4,6 +4,10 @@ import com.trackinv.dto.SetupRequest;
 import com.trackinv.dto.UserResponse;
 import com.trackinv.service.AccountSetupService;
 import com.trackinv.service.CurrentUserService;
+import com.trackinv.service.RegistrationService;
+import com.trackinv.service.AuthSessionPolicy;
+import com.trackinv.dto.AuthStatusResponse;
+import com.trackinv.dto.RegistrationRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.web.csrf.CsrfToken;
@@ -15,10 +19,12 @@ import java.util.Map;
 public class AuthController {
     private final AccountSetupService setup;
     private final CurrentUserService users;
-    public AuthController(AccountSetupService setup, CurrentUserService users) { this.setup = setup; this.users = users; }
+    private final RegistrationService registration;
+    private final AuthSessionPolicy sessions;
+    public AuthController(AccountSetupService setup, CurrentUserService users,RegistrationService registration,AuthSessionPolicy sessions) { this.setup = setup; this.users = users; this.registration=registration; this.sessions=sessions; }
 
     @GetMapping("/status")
-    public Map<String, Boolean> status() { return Map.of("initialized", setup.initialized(), "setupConfigured", setup.configured()); }
+    public AuthStatusResponse status() { boolean initialized=setup.initialized(); return new AuthStatusResponse(initialized,setup.configured(),registration.enabled()&&initialized,sessions.idleSeconds(),sessions.absoluteSeconds()); }
 
     @GetMapping("/csrf")
     public Map<String, String> csrf(CsrfToken token) { return Map.of("token", token.getToken(), "headerName", token.getHeaderName()); }
@@ -28,4 +34,7 @@ public class AuthController {
 
     @PostMapping("/setup") @ResponseStatus(HttpStatus.CREATED)
     public UserResponse setup(@Valid @RequestBody SetupRequest request) { return setup.setup(request); }
+
+    @PostMapping("/register") @ResponseStatus(HttpStatus.CREATED)
+    public UserResponse register(@Valid @RequestBody RegistrationRequest request) { return registration.register(request); }
 }

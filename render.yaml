@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: trackinv
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeployTrigger: off
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: TZ
+        value: Europe/Madrid
+      - key: TRACKINV_REGISTRATION_ENABLED
+        value: "true"
+      - key: DATABASE_JDBC_URL
+        sync: false
+      - key: DATABASE_USERNAME
+        sync: false
+      - key: DATABASE_PASSWORD
+        sync: false
+      - key: TRACKINV_SETUP_TOKEN
+        generateValue: true
+      - key: TWELVE_DATA_API_KEY
+        sync: false

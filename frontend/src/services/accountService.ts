@@ -1,5 +1,5 @@
 import apiClient from './apiClient'
-import type { AccountStatus, Portfolio, PortfolioInput, SetupInput, User } from '../types/workspace'
+import type { AccountStatus, Portfolio, PortfolioInput, SetupInput, User, RegistrationInput } from '../types/workspace'
 
 export async function accountStatus() { return (await apiClient.get<AccountStatus>('/auth/status')).data }
 export async function currentUser() { return (await apiClient.get<User>('/auth/me')).data }
@@ -23,6 +23,10 @@ export async function login(email: string, password: string) {
 export async function setupAccount(input: SetupInput) {
   await refreshCsrf()
   await apiClient.post<User>('/auth/setup', input)
+}
+export async function registerAccount(input: RegistrationInput) {
+  await refreshCsrf()
+  await apiClient.post<User>('/auth/register', input)
 }
 export async function logout() {
   await apiClient.post('/auth/logout')

@@ -2,6 +2,8 @@
 
 ## 1. Descripción del proyecto
 
+Para desplegar la web y la API en una única URL de Render con PostgreSQL en Neon, consulta [la guía de despliegue](DEPLOYMENT.md). Incluye el esquema inicial, las variables necesarias y la recuperación de carteras locales. El contenedor utiliza el perfil `prod`, valida el esquema sin modificarlo y mantiene la configuración local de desarrollo.
+
 **Trackinv** es una aplicación web personal para gestionar, controlar y analizar una cartera de inversiones desde un único lugar.
 
 El objetivo es desarrollar una herramienta que permita registrar las inversiones realizadas en diferentes plataformas, consultar la composición de la cartera, realizar un seguimiento de las operaciones y analizar la evolución del patrimonio invertido.
@@ -378,7 +380,7 @@ Las pruebas de servicio y de los endpoints de operaciones se pueden ejecutar sin
 
 ### Acceso privado y varias carteras
 
-La primera versión de cuentas es privada, sin registro público. Cada usuario puede tener varias carteras con un nombre y una descripción del objetivo, como «Largo plazo», «Corto plazo» o «Para mi hijo». El mismo instrumento y plataforma pueden existir como activos independientes en varias carteras.
+Cada usuario puede tener varias carteras privadas con un nombre y una descripción del objetivo, como «Largo plazo», «Corto plazo» o «Para mi hijo». El mismo instrumento y plataforma pueden existir como activos independientes en varias carteras. Después de configurar el primer propietario, el acceso ofrece **Crear cuenta** en `/register`.
 
 Para configurar una instalación existente:
 
@@ -388,13 +390,21 @@ Para configurar una instalación existente:
 4. Confirma expresamente que los datos existentes son tuyos. Se vincularán a **Mi cartera actual**, dentro de tu cuenta, en una sola transacción. No se modifican las operaciones históricas, los importes ni sus referencias de importación.
 5. Usa **Nueva cartera** para crear las demás. El selector **Cartera activa** cambia el dashboard, activos, operaciones, importaciones y análisis. El botón de edición permite cambiar nombre y objetivo. Las carteras nuevas comienzan vacías; cambiar de cartera descarta los formularios sin guardar.
 
-La clave de configuración solo sirve para el alta inicial y deja de permitir crear cuentas cuando ya existe un usuario. Puedes retirarla del entorno después de completar el alta. No hay recuperación de contraseña por correo, registro de otros usuarios ni traslado de posiciones entre carteras en esta primera versión. No borres usuarios, carteras o activos directamente en la base de datos para reorganizar inversiones.
+La clave de configuración solo sirve para el alta inicial y deja de permitir crear cuentas cuando ya existe un usuario. Puedes retirarla del entorno después de completar el alta. Las siguientes cuentas se registran con nombre, email y contraseña de al menos 15 caracteres (máximo 72 bytes UTF-8), con confirmación en el formulario. Cada alta crea una cartera vacía propia, sin reclamar inversiones existentes, y pide iniciar sesión después. No hay verificación de email, recuperación de contraseña por correo ni traslado de posiciones entre carteras. No borres usuarios, carteras o activos directamente en la base de datos para reorganizar inversiones.
+
+El registro está habilitado por defecto después del alta inicial. Para mantener la instalación cerrada, configura `TRACKINV_REGISTRATION_ENABLED=false` en el backend y reinícialo; esto bloquea tanto el formulario como la API, conservando el acceso de las cuentas existentes.
+
+Las sesiones caducan tras **30 minutos sin actividad**, con un máximo de **8 horas desde el acceso**, aunque se siga utilizando la web. El login correcto reinicia ambos plazos. Son configurables con `TRACKINV_SESSION_IDLE_TIMEOUT=30m` y `TRACKINV_SESSION_ABSOLUTE_TIMEOUT=8h`; el plazo absoluto debe ser al menos igual al de inactividad. Al caducar se vuelve al formulario con un aviso. Las sesiones están en memoria: reiniciar el backend también obliga a volver a entrar.
+
+El acceso permite cinco intentos por cuenta en una ventana de 15 minutos. Después aplica esperas progresivas de 30, 60, 120 segundos, hasta 15 minutos; un acceso correcto limpia el contador de esa cuenta. Hay además un límite independiente de 30 intentos por IP cada 15 minutos, cinco solicitudes de registro por IP cada hora y cinco de configuración inicial por IP cada 15 minutos. Las solicitudes bloqueadas responden `429` con `Retry-After`, que el formulario muestra como una cuenta atrás. Los contadores se guardan en PostgreSQL, usando claves SHA-256 sin almacenar el email ni la IP en texto, y resisten reinicios e intentos simultáneos. Los registros de más de un día se limpian periódicamente cuando llegan nuevos intentos. Las peticiones sin CSRF válido se rechazan antes de consumir la cuota. En producción, Tomcat obtiene la IP a través de los proxies internos de confianza; al cambiar de proveedor hay que revisar esa configuración.
 
 La sesión utiliza una cookie `HttpOnly`; la contraseña se almacena como hash BCrypt. La API comprueba la propiedad de cada cartera y recurso y requiere el encabezado `X-Portfolio-Id` en las consultas de inversiones. La selección guardada en el navegador es solo una preferencia: no concede acceso a una cartera ajena. Las referencias nuevas de importación se separan por cartera, conservando la detección de duplicados de las referencias antiguas dentro de la cartera que las recibió.
 
 Antes de desplegar sobre una base existente, realiza una copia de seguridad y revisa `infrastructure/migrations/001_accounts_and_portfolios.sql`. Es una migración aditiva para las tablas de usuarios y carteras y la relación de activos; no asigna propietarios ni elimina datos. El entorno de desarrollo mantiene `ddl-auto=update`; la asignación de datos antiguos se realiza únicamente al confirmar la configuración inicial. En un despliegue HTTPS configura `SESSION_COOKIE_SECURE=true`.
 
-Las pruebas de integración de seguridad necesitan PostgreSQL local y ejecutan sus escrituras dentro de transacciones que se revierten:
+Para actualizar una instalación existente en producción, aplica también la migración aditiva `infrastructure/migrations/006_auth_security.sql` antes de desplegar esta versión. Crea únicamente la tabla de contadores de acceso. Una base nueva inicializada con `production-schema.sql` ya la incluye.
+
+Las pruebas de integración de seguridad necesitan PostgreSQL local. Las cuentas e inversiones de prueba se revierten; las pruebas nuevas de límites limpian sus propios contadores persistentes:
 
 ```powershell
 cd backend
