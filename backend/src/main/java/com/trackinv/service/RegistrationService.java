@@ -27,7 +27,12 @@ public class RegistrationService {
     public boolean enabled() { return enabled; }
     @Transactional public UserResponse register(RegistrationRequest input) {
         if(!enabled) throw new ResponseStatusException(HttpStatus.FORBIDDEN,"El registro no está habilitado en esta instalación.");
-        if(input.password().getBytes(StandardCharsets.UTF_8).length>72||input.password().codePointCount(0,input.password().length())<15) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Utiliza al menos 15 caracteres y un máximo de 72 bytes UTF-8 para la contraseña.");
+        if (input.password().getBytes(StandardCharsets.UTF_8).length > 72
+                || input.password().codePointCount(0, input.password().length()) < RegistrationRequest.MIN_PASSWORD_LENGTH) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Utiliza al menos %d caracteres y un máximo de 72 bytes UTF-8 para la contraseña."
+                            .formatted(RegistrationRequest.MIN_PASSWORD_LENGTH));
+        }
         // Same lock as initial setup: a public signup can never become the owner of legacy data.
         entityManager.createNativeQuery("select pg_advisory_xact_lock(724893121)").getSingleResult();
         if(users.count()==0) throw new ResponseStatusException(HttpStatus.CONFLICT,"Primero debe completarse la configuración inicial de la instalación.");

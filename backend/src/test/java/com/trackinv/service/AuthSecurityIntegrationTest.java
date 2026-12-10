@@ -80,26 +80,27 @@ class AuthSecurityIntegrationTest {
     }
 
     @Test void registrationCreatesHashedAccountAndEmptyPrivatePortfolioWithNoAutomaticLogin() throws Exception {
+        String registrationPassword = "aB3!".repeat(3);
         long assetCount = assets.count();
-        mvc.perform(registration(PASSWORD)).andExpect(status().isCreated())
+        mvc.perform(registration(registrationPassword)).andExpect(status().isCreated())
                 .andExpect(jsonPath("$.email").value(email)).andExpect(jsonPath("$.displayName").value("New investor"))
                 .andExpect(jsonPath("$.passwordHash").doesNotExist());
         var user = users.findByEmail(email).orElseThrow();
-        assertThat(passwords.matches(PASSWORD, user.getPasswordHash())).isTrue();
+        assertThat(passwords.matches(registrationPassword, user.getPasswordHash())).isTrue();
         var owned = portfolios.findByOwnerIdOrderByCreatedAtAscIdAsc(user.getId());
         assertThat(owned).hasSize(1);
         assertThat(owned.getFirst().getId()).isNotEqualTo(privatePortfolio.getId());
         assertThat(assets.count()).isEqualTo(assetCount);
         mvc.perform(get("/api/auth/me")).andExpect(status().isUnauthorized());
         assertThat(user.isEmailVerified()).isFalse();
-        login(email, PASSWORD).andExpect(status().isUnauthorized());
+        login(email, registrationPassword).andExpect(status().isUnauthorized());
         var sent = org.mockito.ArgumentCaptor.forClass(org.springframework.mail.SimpleMailMessage.class);
         org.mockito.Mockito.verify(mail).send(sent.capture());
         String token = sent.getValue().getText().split("#token=")[1].split("\\s")[0];
         assertThat(user.getVerificationTokenHash()).doesNotContain(token);
         mvc.perform(post("/api/auth/verify-email").with(fromTestIp()).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"token\":\"" + token + "\"}")).andExpect(status().isNoContent());
-        var session = (MockHttpSession) login(email, PASSWORD).andExpect(status().isNoContent()).andReturn().getRequest().getSession(false);
+        var session = (MockHttpSession) login(email, registrationPassword).andExpect(status().isNoContent()).andReturn().getRequest().getSession(false);
         mvc.perform(get("/api/portfolios").session(session)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
         mvc.perform(get("/api/assets").session(session).header("X-Portfolio-Id", owned.getFirst().getId()))
                 .andExpect(status().isOk()).andExpect(content().json("[]"));
@@ -118,7 +119,7 @@ class AuthSecurityIntegrationTest {
     @Test void registrationRequiresCsrfStrongPasswordAndBoundedUtf8Bytes() throws Exception {
         mvc.perform(post("/api/auth/register").with(fromTestIp()).contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isForbidden());
-        mvc.perform(registration("too-short")).andExpect(status().isBadRequest());
+        mvc.perform(registration("aB3!".repeat(2) + "aB3")).andExpect(status().isBadRequest());
         mvc.perform(registration("é".repeat(37))).andExpect(status().isBadRequest());
         mvc.perform(registration(PASSWORD).content("{\"email\":\"invalid\",\"displayName\":\" \",\"password\":\"" + PASSWORD + "\"}"))
                 .andExpect(status().isBadRequest());

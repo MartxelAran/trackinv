@@ -4,10 +4,11 @@ import com.trackinv.dto.RegistrationRequest;
 import com.trackinv.repository.*;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
+import jakarta.validation.Validation;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class RegistrationServiceTest {
@@ -16,7 +17,21 @@ class RegistrationServiceTest {
     private final PasswordEncoder passwords = mock(PasswordEncoder.class);
     private final EntityManager entityManager = mock(EntityManager.class);
     private final EmailVerificationService email = mock(EmailVerificationService.class);
-    private final RegistrationRequest request = new RegistrationRequest("new@example.test", "New investor", "a-long-private-password");
+    private final RegistrationRequest request = new RegistrationRequest("new@example.test", "New investor", "aB3!".repeat(3));
+
+    @Test void registrationValidatesTheTwelveCharacterMinimum() {
+        var shortRequest = new RegistrationRequest(request.email(), request.displayName(), request.password().substring(1));
+        try (var factory = Validation.buildDefaultValidatorFactory()) {
+            var validator = factory.getValidator();
+            assertThat(validator.validate(request)).isEmpty();
+            assertThat(validator.validate(shortRequest)).hasSize(1);
+        }
+
+        var service = new RegistrationService(users, portfolios, passwords, entityManager, true, email);
+        assertThatThrownBy(() -> service.register(shortRequest)).isInstanceOfSatisfying(ResponseStatusException.class,
+                exception -> assertThat(exception.getStatusCode().value()).isEqualTo(400));
+        verifyNoInteractions(users, portfolios, passwords, entityManager, email);
+    }
 
     @Test void disabledRegistrationRejectsRequestsBeforeDatabaseOrHashWork() {
         var service = new RegistrationService(users, portfolios, passwords, entityManager, false, email);
