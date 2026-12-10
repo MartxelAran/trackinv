@@ -276,6 +276,20 @@ La migración `infrastructure/migrations/005_evolution_backup_watchlist.sql` cre
 
 ### Presentación y navegación
 
+La navegación principal tiene cuatro destinos y una acción para registrar o importar operaciones. Las vistas de cada sección están en el encabezado:
+
+| Entrada | Qué se consulta |
+|---|---|
+| **Resumen** | Capital neto registrado, posiciones y últimas operaciones. |
+| **Cartera** | **Activos** para revisar instrumentos y sus referencias, **Operaciones** para consultar y corregir el historial y **Seguimiento** para guardar productos que se quieren observar. |
+| **Rendimiento** | **Análisis** para consultar valoraciones y distribución, **Evolución** para ver el histórico y **Cotizaciones** para diagnosticar precios o referencias pendientes. |
+| **Planificación** | **Objetivos y rebalanceo** para fijar una meta y pesos por activo, y **Aportaciones** para gestionar las compras mensuales. |
+| **Añadir operación** | Entrada manual e importaciones de MyInvestor, Inversis y Trade Republic. |
+
+En móvil, la barra inferior ofrece Resumen, Cartera, Añadir y Más. **Más** abre el menú principal. El menú de perfil incluye **Copias y exportación**, **Seguridad de la cuenta** y **Apariencia**.
+
+El botón de ayuda del encabezado abre una guía que recorre las pantallas de la aplicación y resalta los elementos que explica. Se ofrece en la primera visita de cada cuenta en ese navegador. Se puede avanzar, retroceder o cerrar con Escape. Al salir se vuelve a la página desde la que se abrió.
+
 La interfaz utiliza un sistema visual común de tarjetas, tipografía, colores y encabezados. El resumen destaca el capital neto registrado por divisa, distingue el recuento de activos de su valor de mercado y ofrece accesos a objetivos, aportaciones y cotizaciones. Los datos siguen procediendo de la API; las formas decorativas no representan gráficos de rendimiento.
 
 El menú del perfil incluye **Apariencia: Sistema, Claro y Oscuro**. La preferencia se guarda en este navegador y se sincroniza entre sus pestañas. Sistema sigue los cambios de apariencia del dispositivo; es el modo predeterminado. El tema se aplica antes de cargar React para evitar un destello del tema contrario. Formularios, diálogos, avisos y gráficos comparten la paleta correspondiente.
@@ -306,7 +320,7 @@ Los colores y componentes visuales están definidos en `frontend/src/index.css`,
 
 ### Edición y eliminación de operaciones
 
-En **Transacciones**, cada operación tiene acciones **Editar** y **Eliminar** en escritorio y móvil. El editor obtiene los valores decimales como cadenas de texto mediante `GET /api/transactions/{id}/details`, evitando convertirlos a números de JavaScript para reenviarlos. Permite corregir activo, tipo, fecha, hora, unidades, precio, gastos y notas. En dividendos, el backend reconstruye el bruto a partir del neto y sus gastos. También se pueden verificar expresamente las marcas de importe estimado y fecha de orden con el justificante.
+En **Cartera → Operaciones**, cada operación tiene acciones **Editar** y **Eliminar** en escritorio y móvil. El editor obtiene los valores decimales como cadenas de texto mediante `GET /api/transactions/{id}/details`, evitando convertirlos a números de JavaScript para reenviarlos. Permite corregir activo, tipo, fecha, hora, unidades, precio, gastos y notas. En dividendos, el backend reconstruye el bruto a partir del neto y sus gastos. También se pueden verificar expresamente las marcas de importe estimado y fecha de orden con el justificante.
 
 `POST /api/transactions/{id}/preview` valida el cambio sustituyendo la operación existente, sin duplicarla en el cálculo de posición ni guardar nada. La revisión muestra el importe anterior y el nuevo, la diferencia, unidades, precio, gastos, notas y marcas de fiabilidad. Si solo se cambian datos como notas o fechas, se conserva el neto original importado aunque difiera de unidades × precio; cambios económicos recalculan el importe. La referencia de importación se mantiene. Las operaciones incompletas requieren introducir sus unidades y precio antes de guardar. La confirmación envía `PUT /api/transactions/{id}` y vuelve a validar el historial completo, incluidas las ventas posteriores.
 
@@ -330,7 +344,7 @@ La migración aditiva `infrastructure/migrations/004_contributions_and_quote_sta
 
 ### Importación de MyInvestor mediante Inversis
 
-En **Importar datos → Inversis · MyInvestor**, selecciona el archivo original de movimientos `salida.xls`. Este exportador genera una tabla HTML con extensión `.xls`, no un libro de Excel binario. El importador admite ese formato original (o la misma tabla `.html`), hasta 1 MB y 5.000 filas; no admite conversiones a XLSX ni otras tablas de Excel. Se utiliza [jsoup](https://jsoup.org/download) para interpretar el HTML y su codificación, sin ejecutar el contenido ni realizar peticiones externas.
+En **Añadir operación → Inversis · MyInvestor**, selecciona el archivo original de movimientos `salida.xls`. Este exportador genera una tabla HTML con extensión `.xls`, no un libro de Excel binario. El importador admite ese formato original (o la misma tabla `.html`), hasta 1 MB y 5.000 filas; no admite conversiones a XLSX ni otras tablas de Excel. Se utiliza [jsoup](https://jsoup.org/download) para interpretar el HTML y su codificación, sin ejecutar el contenido ni realizar peticiones externas.
 
 La primera versión admite **suscripciones de fondos**. Crea los fondos que falten como `FUND`, en la plataforma **MyInvestor** y dentro de la cartera activa; reutiliza un activo existente solo cuando ISIN, plataforma, divisa y tipo son compatibles y no hay ambigüedad. Ventas, traspasos y otros movimientos se muestran como no admitidos y se omiten.
 
@@ -348,7 +362,7 @@ Endpoints: `POST /api/imports/inversis/myinvestor/preview` y `POST /api/imports/
 
 ### Entrada manual de operaciones
 
-En **Importar datos → Entrada manual** puedes seleccionar un activo existente o crear uno indicando su plataforma y divisa. Se admiten compras, ventas, dividendos y comisiones independientes.
+En **Añadir operación → Entrada manual** puedes seleccionar un activo existente o crear uno indicando su plataforma y divisa. Se admiten compras, ventas, dividendos y comisiones independientes.
 
 1. Introduce fecha, hora y los datos del justificante. Las compras admiten unidades o dinero gastado, siempre junto al precio unitario de ejecución; las ventas requieren unidades y precio; los dividendos requieren el importe bruto; las comisiones independientes requieren su importe.
 2. Pulsa **Revisar operación**. La API valida el historial y calcula el importe con `BigDecimal`, sin guardar la operación (`POST /api/transactions/preview`).

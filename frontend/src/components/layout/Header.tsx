@@ -1,24 +1,32 @@
+import { CircleHelp } from 'lucide-react'
+import { NavLink, useLocation } from 'react-router-dom'
 import PortfolioSwitcher from './PortfolioSwitcher'
-import { useLocation } from 'react-router-dom'
-import { ChevronRight, CircleHelp, Menu } from 'lucide-react'
-import { navigationGroups } from './navigation'
+import { accountPages, addOperation, sectionFor } from './navigation'
 
-export default function Header({ menuOpen, onOpenMenu, onOpenTour }: { menuOpen: boolean; onOpenMenu: () => void; onOpenTour: () => void }) {
-  const location = useLocation()
-  const page = navigationGroups.flatMap(group => group.items).find(item => item.path === location.pathname)
+export default function Header({ onOpenTour }: { onOpenTour: () => void }) {
+  const { pathname } = useLocation()
+  const section = sectionFor(pathname)
+  const title = section?.label ?? (pathname === addOperation.path
+    ? addOperation.label
+    : accountPages.find(page => page.path === pathname)?.label)
   return (
-    <header className="workspace-header relative z-20 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-4 border-b border-slate-200/80 bg-white/95 px-4 py-4 backdrop-blur-xl sm:px-6 lg:sticky lg:top-0 lg:grid-cols-[minmax(0,1fr)_auto_auto] xl:px-9">
-      <button onClick={onOpenMenu} aria-label="Abrir menú" aria-expanded={menuOpen} aria-haspopup="dialog" aria-controls={menuOpen ? 'mobile-navigation' : undefined} className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-600 lg:hidden">
-        <Menu size={20} />
-      </button>
-      <div className="min-w-0">
-        <p className="flex items-center gap-1.5 text-[10px] text-slate-500"><span>Mi espacio</span><ChevronRight size={11} /><span className="truncate">{page?.label ?? 'Resumen'}</span></p>
-        <p className="mt-1 text-sm font-semibold text-slate-900">Tus inversiones, a tu ritmo.</p>
+    <header className="workspace-header relative z-20 border-b border-slate-200/80 bg-white/95 backdrop-blur-xl lg:sticky lg:top-0">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-6 lg:grid-cols-[minmax(0,1fr)_auto_auto] xl:px-9">
+        <p className="truncate text-sm font-semibold text-slate-800">{title}</p>
+        <button type="button" onClick={onOpenTour} aria-label="Abrir guía de Trackinv" aria-haspopup="dialog" title="Guía de Trackinv" className="flex size-11 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-50 hover:text-emerald-700">
+          <CircleHelp size={20} aria-hidden="true" />
+        </button>
+        <div data-tour-target="portfolio-switcher" className="col-span-2 min-w-0 lg:col-span-1"><PortfolioSwitcher /></div>
       </div>
-      <button type="button" onClick={onOpenTour} aria-label="Abrir guía de Trackinv" aria-haspopup="dialog" title="Guía de Trackinv" className="flex size-11 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-50 hover:text-emerald-700">
-        <CircleHelp size={20} aria-hidden="true" />
-      </button>
-      <div className="col-span-3 min-w-0 lg:col-span-1"><PortfolioSwitcher /></div>
+      {!!section?.pages.length && (
+        <nav aria-label={`Vistas de ${section.label}`} data-tour-target="section-views" className="flex flex-wrap gap-x-4 border-t border-slate-100 px-4 sm:gap-x-6 sm:px-6 xl:px-9">
+          {section.pages.map(({ label, path }) => (
+            <NavLink key={path} to={path} end className={({ isActive }) => `inline-flex min-h-11 items-center border-b-2 px-1 text-sm font-medium hover:text-emerald-700 ${isActive ? 'border-emerald-600 text-emerald-700' : 'border-transparent text-slate-600'}`}>
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+      )}
     </header>
   )
 }

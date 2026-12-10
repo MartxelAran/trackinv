@@ -1,9 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { ChevronRight, ChevronUp, LoaderCircle, LogOut, ShieldCheck } from 'lucide-react'
+import { ChevronRight, ChevronUp, LoaderCircle, LogOut } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useWorkspace } from '../../contexts/WorkspaceContext'
 import { getImportErrorMessage } from '../../services/importService'
 import ThemeSelector from './ThemeSelector'
+import { accountPages } from './navigation'
 
 export default function ProfileMenu({ compact = false, onSignedOut }: { compact?: boolean; onSignedOut?: () => void }) {
   const { user, signOut } = useWorkspace()
@@ -67,7 +68,9 @@ export default function ProfileMenu({ compact = false, onSignedOut }: { compact?
       className={`absolute bottom-full left-0 z-40 mb-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl ${compact ? 'w-64' : 'w-full'} lg:bottom-0 lg:left-[calc(100%+1.5rem)] lg:mb-0 lg:w-64`}>
       <div role="presentation" className="border-b border-slate-100 px-3 py-3"><p className="section-eyebrow">Tu cuenta</p><p className="mt-2 break-words text-sm font-semibold text-slate-800">{user?.displayName}</p><p className="mt-1 break-all text-xs text-slate-500">{user?.email}</p></div>
       <ThemeSelector />
-      <button type="button" role="menuitem" onClick={() => { setOpen(false); onSignedOut?.(); navigate('/security') }} className="mt-1 flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-left text-xs font-medium text-slate-700 hover:bg-slate-50"><ShieldCheck size={16} />Seguridad de la cuenta</button>
+      {accountPages.map(({ label, path, icon: Icon }) => (
+        <button key={path} type="button" role="menuitem" onClick={() => { setOpen(false); onSignedOut?.(); navigate(path) }} className="mt-1 flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-left text-xs font-medium text-slate-700 hover:bg-slate-50"><Icon size={16} aria-hidden="true" />{label}</button>
+      ))}
       <button ref={logoutButton} type="button" role="menuitem" disabled={busy} onClick={() => void logout()} className="mt-1 flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-left text-xs font-medium text-slate-700 hover:bg-red-50 hover:text-red-700 disabled:opacity-40">
         {busy ? <LoaderCircle size={16} className="animate-spin" /> : <LogOut size={16} />}{busy ? 'Cerrando sesión…' : 'Cerrar sesión'}
       </button>

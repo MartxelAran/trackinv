@@ -434,8 +434,8 @@ export default function Import() {
 
   return (
     <main className="page-shell">
-      <PageHeading eyebrow="AÑADIR INVERSIONES" title="Importar operaciones" description="Elige el origen y revisa tus datos antes de incorporarlos a la cartera." />
-      <div role="group" aria-label="Origen de las operaciones" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <PageHeading eyebrow="INVERSIONES" title="Añadir operaciones" description="Registra una operación manualmente o importa un archivo de tu plataforma." />
+      <div role="group" aria-label="Origen de las operaciones" data-tour-target="operation-sources" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {([
           { value: 'MYINVESTOR', label: 'MyInvestor', description: 'CSV de órdenes de fondos', icon: FileUp },
           { value: 'INVERSIS', label: 'Inversis · MyInvestor', description: 'XLS de suscripciones ejecutadas', icon: FileUp },

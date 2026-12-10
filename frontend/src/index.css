@@ -106,6 +106,7 @@ html[data-theme="dark"] :is(.portfolio-hero, .login-story) { background: #23272e
   ::selection { background: #c8ecdc; color: #10251f; }
   dialog { box-shadow: 0 24px 80px #10251f30; }
   dialog::backdrop { backdrop-filter: blur(4px); }
+  .workspace-tour::backdrop { background: transparent; backdrop-filter: none; }
 }
 @layer components {
   .page-shell { @apply mx-auto w-full max-w-[1480px] space-y-6 p-4 sm:space-y-7 sm:p-6 xl:p-9; }
@@ -137,7 +138,7 @@ html[data-theme="dark"] :is(.portfolio-hero, .login-story) { background: #23272e
 @media (min-width: 1024px) and (min-height: 600px) {
   .dashboard-layout { height: 100dvh; }
   .dashboard-layout .workspace-main { display: flex; flex-direction: column; min-height: 0; }
-  .dashboard-layout .workspace-header { flex-shrink: 0; padding-block: 12px; }
+  .dashboard-layout .workspace-header { flex-shrink: 0; }
   .dashboard-layout .portfolio-description { display: none; }
   .dashboard-layout .workspace-content { flex: 1; min-height: 0; padding-bottom: 0; }
   .dashboard-layout .workspace-page { height: 100%; min-height: 0; }
@@ -154,22 +155,10 @@ html[data-theme="dark"] :is(.portfolio-hero, .login-story) { background: #23272e
   .dashboard-preview-row { padding-block: 5px; }
   .dashboard-shortcuts a { min-height: 24px; }
 }
-@media (min-width: 1024px) and (min-height: 700px) and (max-height: 849px) {
-  .sidebar-links { display: flex; flex-direction: column; gap: 12px; padding-block: 10px; }
-  .sidebar-links > div { margin-block: 0; }
-  .sidebar-links > div > p { margin-bottom: 6px; }
-  .sidebar-links > div > div { display: grid; gap: 2px; }
-  .sidebar-links .nav-link { min-height: 34px; margin-block: 0; }
-}
 @media (min-width: 1024px) and (min-height: 600px) and (max-height: 699px) {
   .dashboard-overview { grid-template-rows: auto minmax(156px, 190px) auto minmax(160px, 220px) auto; gap: 8px; padding-block: 12px; }
   .dashboard-top > .portfolio-hero { padding-block: 12px; gap: 4px; }
   .dashboard-top > .surface { padding-block: 12px; }
-  .sidebar-links { display: flex; flex-direction: column; gap: 8px; padding-block: 8px; }
-  .sidebar-links > div { margin-block: 0; }
-  .sidebar-links .nav-link { min-height: 28px; margin-block: 0; font-size: 12px; }
-  .sidebar-links > div > p { margin-bottom: 4px; }
-  .sidebar-links > div > div { display: grid; gap: 2px; }
 }
 @media (max-width: 1023px) {
   .workspace-content { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }

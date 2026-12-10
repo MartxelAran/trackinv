@@ -55,7 +55,7 @@ export default function Dashboard() {
     </div>
     {error ? <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">No se pudieron cargar los datos: {error}</div> : <>
       <section className="dashboard-top">
-        <div className="portfolio-hero flex min-w-0 flex-col justify-between gap-2 p-4 sm:px-5">
+        <div data-tour-target="dashboard-capital" className="portfolio-hero flex min-w-0 flex-col justify-between gap-2 p-4 sm:px-5">
           <div className="relative z-10 flex items-center justify-between gap-3"><p className="text-[10px] font-medium uppercase tracking-[0.15em] text-emerald-100/80">Capital neto registrado</p>
             {totals.length > 1 ? <label className="text-xs"><span className="sr-only">Divisa del capital</span><select value={total?.currency ?? ''} onChange={event => setCurrency(event.target.value)} className="rounded-lg border border-white/20 bg-white px-2 py-1 text-xs font-medium text-slate-800">{totals.map(row => <option key={row.currency}>{row.currency}</option>)}</select></label> : <span className="text-[10px] font-medium text-emerald-100/80">{total?.currency ?? ''}</span>}
           </div>
