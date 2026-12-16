@@ -75,6 +75,65 @@ class PortfolioSecurityIntegrationTest {
     }
 
     @Test
+    void dueContributionCreatesOneVerifiedPurchaseAndClearsReminder() throws Exception {
+        var today = LocalDate.now();
+        var owner = user(alice.getEmail());
+        var portfolio = longTerm.getId();
+        String plan = """
+                {"name":"Monthly","amount":"100","currency":"EUR","startDate":"%s","assetId":%d}
+                """.formatted(today, ownedAsset.getId());
+        mvc.perform(post("/api/contributions").with(owner).with(csrf()).header("X-Portfolio-Id", portfolio)
+                .contentType(MediaType.APPLICATION_JSON).content(plan)).andExpect(status().isCreated());
+        var id = contributionPlans.findByPortfolioIdOrderByIdAsc(portfolio).getFirst().getId();
+        var endpoint = "/api/contributions/" + id + "/months/" + java.time.YearMonth.from(today) + "/purchase";
+        String input = """
+                {"assetId":%d,"date":"%s","time":"10:00","amount":"100","fees":"1","taxes":"2","quantity":"4"}
+                """.formatted(ownedAsset.getId(), today);
+        mvc.perform(get("/api/contributions/reminder").with(owner).header("X-Portfolio-Id", portfolio))
+                .andExpect(jsonPath("$.count").value(1)).andExpect(jsonPath("$.oldestDueDate").value(today.toString()));
+        mvc.perform(post(endpoint + "/preview").with(owner).with(csrf()).header("X-Portfolio-Id", portfolio)
+                .contentType(MediaType.APPLICATION_JSON).content(input.replace("quantity", "unitPrice")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.quantity").value("24.25000000"));
+        mvc.perform(post(endpoint).with(owner).with(csrf()).header("X-Portfolio-Id", portfolio)
+                .contentType(MediaType.APPLICATION_JSON).content(input))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.unitPrice").value("24.25000000"));
+        mvc.perform(get("/api/contributions/reminder").with(owner).header("X-Portfolio-Id", portfolio))
+                .andExpect(jsonPath("$.count").value(0));
+        mvc.perform(post(endpoint).with(owner).with(csrf()).header("X-Portfolio-Id", portfolio)
+                .contentType(MediaType.APPLICATION_JSON).content(input)).andExpect(status().isConflict());
+        assertThat(transactions.findAllByAssetPortfolioIdOrderByDateDescTimeDescIdDesc(portfolio)).hasSize(2);
+    }
+
+    @Test
+    void deletingPlanRequiresOwnershipAndKeepsLinkedPurchases() throws Exception {
+        var plan = new RecurringContribution();
+        plan.setPortfolio(longTerm);
+        plan.setName("Monthly");
+        plan.setAmount(new BigDecimal("100"));
+        plan.setCurrency("EUR");
+        plan.setStartDate(LocalDate.of(2026, 1, 1));
+        plan.setAsset(ownedAsset);
+        contributionPlans.save(plan);
+        var purchase = transactions.findAllByAssetPortfolioIdOrderByDateDescTimeDescIdDesc(longTerm.getId()).getFirst();
+        var endpoint = "/api/contributions/" + plan.getId();
+        mvc.perform(put(endpoint + "/months/2026-01").with(user(alice.getEmail())).with(csrf())
+                .header("X-Portfolio-Id", longTerm.getId()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"transactionId\":" + purchase.getId() + "}")).andExpect(status().isNoContent());
+        mvc.perform(delete(endpoint).with(user(bob.getEmail())).with(csrf()).header("X-Portfolio-Id", otherUser.getId()))
+                .andExpect(status().isNotFound());
+        assertThat(contributionCompletions.existsByTransactionId(purchase.getId())).isTrue();
+        mvc.perform(delete(endpoint).with(user(alice.getEmail())).with(csrf()).header("X-Portfolio-Id", longTerm.getId()))
+                .andExpect(status().isNoContent());
+        contributionPlans.flush();
+        assertThat(contributionPlans.existsById(plan.getId())).isFalse();
+        assertThat(contributionCompletions.existsByTransactionId(purchase.getId())).isFalse();
+        assertThat(transactions.existsById(purchase.getId())).isTrue();
+        assertThat(assets.existsById(ownedAsset.getId())).isTrue();
+        mvc.perform(get("/api/contributions/reminder").with(user(alice.getEmail())).header("X-Portfolio-Id", longTerm.getId()))
+                .andExpect(jsonPath("$.count").value(0));
+    }
+
+    @Test
     void contributionLinksAreScopedAndDeletingPurchaseRestoresPendingOccurrence() throws Exception {
         mvc.perform(post("/api/contributions").with(user(alice.getEmail())).with(csrf())
                         .header("X-Portfolio-Id", longTerm.getId()).contentType(MediaType.APPLICATION_JSON)

@@ -63,7 +63,7 @@ export const portfolioTourSteps: TourStep[] = [
   },
   {
     title: 'Aportaciones mensuales',
-    description: 'Crea un plan mensual y marca cada aportación como completada vinculando una compra de tu historial.',
+    description: 'Crea un plan mensual y confirma cada compra desde el aviso indicando el precio o las unidades.',
     path: '/contributions',
   },
   {

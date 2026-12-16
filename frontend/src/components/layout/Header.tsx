@@ -1,9 +1,12 @@
 import { CircleHelp } from 'lucide-react'
 import { NavLink, useLocation } from 'react-router-dom'
+import { useWorkspace } from '../../contexts/WorkspaceContext'
+import ContributionReminder from './ContributionReminder'
 import PortfolioSwitcher from './PortfolioSwitcher'
 import { accountPages, addOperation, sectionFor } from './navigation'
 
 export default function Header({ onOpenTour }: { onOpenTour: () => void }) {
+  const { activePortfolio } = useWorkspace()
   const { pathname } = useLocation()
   const section = sectionFor(pathname)
   const title = section?.label ?? (pathname === addOperation.path
@@ -13,9 +16,12 @@ export default function Header({ onOpenTour }: { onOpenTour: () => void }) {
     <header className="workspace-header relative z-20 border-b border-slate-200/80 bg-white/95 backdrop-blur-xl lg:sticky lg:top-0">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-6 lg:grid-cols-[minmax(0,1fr)_auto_auto] xl:px-9">
         <p className="truncate text-sm font-semibold text-slate-800">{title}</p>
-        <button type="button" onClick={onOpenTour} aria-label="Abrir guía de Trackinv" aria-haspopup="dialog" title="Guía de Trackinv" className="flex size-11 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-50 hover:text-emerald-700">
-          <CircleHelp size={20} aria-hidden="true" />
-        </button>
+        <div className="flex items-center gap-1 lg:order-last">
+          <button type="button" onClick={onOpenTour} aria-label="Abrir guía de Trackinv" aria-haspopup="dialog" title="Guía de Trackinv" className="flex size-11 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-50 hover:text-emerald-700">
+            <CircleHelp size={20} aria-hidden="true" />
+          </button>
+          {activePortfolio && <ContributionReminder key={activePortfolio.id} />}
+        </div>
         <div data-tour-target="portfolio-switcher" className="col-span-2 min-w-0 lg:col-span-1"><PortfolioSwitcher /></div>
       </div>
       {!!section?.pages.length && (

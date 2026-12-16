@@ -22,6 +22,24 @@ public class ContributionController {
     public void complete(@PathVariable Long id, @PathVariable String month, @Valid @RequestBody CompleteRequest request) {
         service.complete(id, month, request.transactionId(), Boolean.TRUE.equals(request.confirmDifference()));
     }
+    @GetMapping("/reminder")
+    public ContributionResponse.Reminder reminder() { return service.reminder(); }
+
+    @PostMapping("/{id}/months/{month}/purchase/preview")
+    public TransactionPreviewResponse preview(@PathVariable Long id, @PathVariable String month,
+                                              @Valid @RequestBody ContributionPurchase request) {
+        return service.preview(id, month, request);
+    }
+
+    @PostMapping("/{id}/months/{month}/purchase") @ResponseStatus(HttpStatus.CREATED)
+    public TransactionPreviewResponse purchase(@PathVariable Long id, @PathVariable String month,
+                                               @Valid @RequestBody ContributionPurchase request) {
+        return service.purchase(id, month, request);
+    }
+
+    @DeleteMapping("/{id}") @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Long id) { service.delete(id); }
+
     @DeleteMapping("/{id}/months/{month}") @ResponseStatus(HttpStatus.NO_CONTENT)
     public void undo(@PathVariable Long id, @PathVariable String month) { service.undo(id, month); }
 }

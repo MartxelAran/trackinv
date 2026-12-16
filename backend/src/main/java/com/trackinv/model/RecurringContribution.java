@@ -10,6 +10,12 @@ public class RecurringContribution {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;
     @ManyToOne(fetch = FetchType.LAZY, optional = false) @JoinColumn(name = "portfolio_id", nullable = false)
     private Portfolio portfolio;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "asset_id")
+    @org.hibernate.annotations.OnDelete(action = org.hibernate.annotations.OnDeleteAction.SET_NULL)
+    private Asset asset;
+    public Asset getAsset() { return asset; }
+    public void setAsset(Asset asset) { this.asset = asset; }
     @Column(nullable = false, length = 100) private String name;
     @Column(nullable = false, precision = 18, scale = 2) private BigDecimal amount;
     @Column(nullable = false, length = 3) private String currency;

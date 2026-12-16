@@ -14,6 +14,7 @@ public interface ContributionCompletionRepository extends JpaRepository<Contribu
     List<ContributionCompletion> findForMonth(Long portfolioId, LocalDate month);
     Optional<ContributionCompletion> findByPlanIdAndMonth(Long planId, LocalDate month);
     boolean existsByTransactionId(Long transactionId);
+    void deleteByPlanId(Long planId);
     void deleteByTransactionId(Long transactionId);
 
     @Modifying

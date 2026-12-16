@@ -40,7 +40,7 @@ public class PortfolioBackupService {
         return new PortfolioBackup("trackinv-portfolio",1,Instant.now(),new Details(portfolio.getName(),portfolio.getDescription(),text(portfolio.getGoalAmount()),portfolio.getGoalDate(),portfolio.getGoalCurrency()),
                 assets.findAllByPortfolioId(id).stream().sorted(Comparator.comparing(Asset::getId)).map(a->new AssetData(a.getId(),a.getName(),a.getIdentifier(),a.getAssetType(),a.getPlatform(),a.getCurrency(),a.getMarketSymbol(),text(a.getTargetWeight()))).toList(),
                 trades.findAllWithAssetByPortfolioId(id).stream().sorted(Comparator.comparing(InvestmentTransaction::getId)).map(t->new TradeData(t.getId(),t.getAsset().getId(),t.getType(),t.getDate(),t.getTime(),text(t.getQuantity()),text(t.getUnitPrice()),text(t.getFees()),text(t.getTaxes()),text(t.getTotalAmount()),t.isTotalAmountEstimated(),t.isDateIsOrderDate(),t.getImportReference(),t.getNotes())).toList(),
-                plans.findByPortfolioIdOrderByIdAsc(id).stream().map(p->new PlanData(p.getId(),p.getName(),text(p.getAmount()),p.getCurrency(),p.getStartDate(),p.getEndDate(),p.isActive())).toList(),
+                plans.findByPortfolioIdOrderByIdAsc(id).stream().map(p->new PlanData(p.getId(),p.getName(),text(p.getAmount()),p.getCurrency(),p.getStartDate(),p.getEndDate(),p.isActive(),p.getAsset()==null?null:p.getAsset().getId())).toList(),
                 completions.findByPlanPortfolioId(id).stream().map(c->new CompletionData(c.getPlan().getId(),c.getTransaction().getId(),c.getMonth(),c.getDueDate(),text(c.getPlannedAmount()))).toList(),
                 watches.findByPortfolioIdOrderByCreatedAtDescIdDesc(id).stream().map(w->new WatchData(w.getId(),w.getName(),w.getSymbol(),w.getCurrency(),w.getNotes())).toList());
     }
@@ -78,7 +78,7 @@ public class PortfolioBackupService {
         }
         Map<Long,RecurringContribution> planMap=new HashMap<>();
         for(var row:doc.contributions()) {
-            var plan=new RecurringContribution(); plan.setPortfolio(portfolio); plan.setName(row.name()); plan.setAmount(decimal(row.amount(),16,2,false)); plan.setCurrency(row.currency()); plan.setStartDate(row.startDate()); plan.setEndDate(row.endDate()); plan.setActive(row.active()); planMap.put(row.key(),plans.save(plan));
+            var plan=new RecurringContribution(); plan.setPortfolio(portfolio); plan.setName(row.name()); plan.setAmount(decimal(row.amount(),16,2,false)); plan.setCurrency(row.currency()); plan.setStartDate(row.startDate()); plan.setEndDate(row.endDate()); plan.setActive(row.active()); if(row.assetKey()!=null) plan.setAsset(assetMap.get(row.assetKey())); planMap.put(row.key(),plans.save(plan));
         }
         for(var row:doc.completions()) {
             var completion=new ContributionCompletion(); completion.setPlan(planMap.get(row.planKey())); completion.setTransaction(tradeMap.get(row.transactionKey())); completion.setMonth(row.month()); completion.setDueDate(row.dueDate()); completion.setPlannedAmount(decimal(row.plannedAmount(),16,2,false)); completions.save(completion);
@@ -125,6 +125,7 @@ public class PortfolioBackupService {
             } else require(quantity==null&&unit==null,"Dividendos y comisiones no admiten unidades ni precio.");
         }
         for(var row:doc.contributions()) {
+            require(row.assetKey()==null || assetMap.containsKey(row.assetKey()) && assetMap.get(row.assetKey()).currency().equals(row.currency()),"Activo de aportación no válido.");
             require(row.active()!=null,"Falta el estado de un plan de aportación.");
             string(row.name(),100,false); require(decimal(row.amount(),16,2,false).signum()>0&&currency(row.currency())&&row.startDate()!=null&&(row.endDate()==null||!row.endDate().isBefore(row.startDate())),"Plan de aportaciones no válido.");
         }
@@ -133,7 +134,7 @@ public class PortfolioBackupService {
             var plan=planMap.get(row.planKey()); var trade=tradeMap.get(row.transactionKey());
             require(plan!=null&&trade!=null&&row.month()!=null&&row.dueDate()!=null,"Aportación vinculada a un registro inexistente.");
             require(row.month().getDayOfMonth()==1&&YearMonth.from(row.month()).equals(YearMonth.from(row.dueDate()))&&months.add(row.planKey()+":"+row.month())&&linked.add(row.transactionKey()),"Mes o vínculo de aportación duplicado o no válido.");
-            require(trade.type()==TransactionType.BUY&&plan.currency().equals(assetMap.get(trade.assetKey()).currency())&&YearMonth.from(trade.date()).equals(YearMonth.from(row.month()))&&!trade.totalAmountEstimated()&&!trade.dateIsOrderDate(),"La aportación debe vincularse a una compra verificada del mismo mes y divisa.");
+            require((plan.assetKey()==null||plan.assetKey().equals(trade.assetKey()))&&trade.type()==TransactionType.BUY&&plan.currency().equals(assetMap.get(trade.assetKey()).currency())&&YearMonth.from(trade.date()).equals(YearMonth.from(row.month()))&&!trade.totalAmountEstimated()&&!trade.dateIsOrderDate(),"La aportación debe vincularse a una compra verificada del mismo mes y divisa.");
             require(!trade.date().isAfter(LocalDate.now())&&!row.dueDate().isBefore(plan.startDate())&&(plan.endDate()==null||!row.dueDate().isAfter(plan.endDate())),"La aportación queda fuera de su periodo o contiene una compra futura.");
             require(decimal(row.plannedAmount(),16,2,false).signum()>0,"Importe de aportación no válido.");
         }

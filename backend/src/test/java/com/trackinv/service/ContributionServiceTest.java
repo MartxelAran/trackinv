@@ -17,7 +17,8 @@ class ContributionServiceTest {
     private final RecurringContributionRepository plans = mock(RecurringContributionRepository.class);
     private final ContributionCompletionRepository completions = mock(ContributionCompletionRepository.class);
     private final InvestmentTransactionRepository transactions = mock(InvestmentTransactionRepository.class);
-    private final ContributionService service = new ContributionService(context, plans, completions, transactions);
+    private final ContributionService service = new ContributionService(context, plans, completions, transactions,
+            mock(AssetRepository.class), mock(InvestmentTransactionService.class));
     private RecurringContribution plan;
     private InvestmentTransaction buy;
     private final YearMonth month = YearMonth.now().minusMonths(1);
@@ -108,6 +109,24 @@ class ContributionServiceTest {
         assertThat(result.totals().getFirst().completed()).isEqualByComparingTo("199.99");
         assertThat(result.totals().getFirst().pending()).isZero();
     }
+    @Test void reminderIncludesPreviousMonthsAndSkipsCompletedOrPausedPlans() {
+        plan.setStartDate(month.minusMonths(1).atDay(1));
+        plan.setEndDate(month.atEndOfMonth());
+        assertThat(service.reminder().count()).isEqualTo(2);
+        var completion = new ContributionCompletion();
+        completion.setPlan(plan);
+        completion.setMonth(plan.getStartDate());
+        when(completions.findByPlanPortfolioId(10L)).thenReturn(List.of(completion));
+        assertThat(service.reminder().oldestDueDate()).isEqualTo(month.atDay(1));
+        assertThat(service.reminder().count()).isOne();
+        plan.setActive(false);
+        assertThat(service.reminder().count()).isZero();
+        plan.setActive(true);
+        plan.setEndDate(null);
+        plan.setStartDate(LocalDate.now().plusDays(1));
+        assertThat(service.reminder().count()).isZero();
+    }
+
     @Test void undoOnlyDeletesTheLink() {
         var existing = new ContributionCompletion();
         when(completions.findByPlanIdAndMonth(1L, month.atDay(1))).thenReturn(Optional.of(existing));
