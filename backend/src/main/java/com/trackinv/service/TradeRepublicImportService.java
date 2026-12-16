@@ -27,19 +27,17 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 
 @Service
 public class TradeRepublicImportService {
 
     private static final String PLATFORM = "Trade Republic";
-    private static final String BITCOIN_SYMBOL = "BTC";
-    private static final Set<String> GOLD_ISINS = Set.of("IE00B4ND3602", "IE00B579F325");
     private static final ZoneId DISPLAY_ZONE = ZoneId.of("Europe/Madrid");
     private static final BigDecimal ZERO = BigDecimal.ZERO;
 
@@ -140,6 +138,7 @@ public class TradeRepublicImportService {
         }
         Map<String, Integer> columns = headerIndexes(records.get(0));
         List<ParsedPurchase> purchases = new ArrayList<>();
+        Set<String> seenReferences = new HashSet<>();
         int savebackSkipped = 0;
         int migrationsSkipped = 0;
         int otherSkipped = 0;
@@ -152,43 +151,47 @@ public class TradeRepublicImportService {
             }
             sourceRows++;
             String type = safeValue(row, columns, "type").toUpperCase(Locale.ROOT);
-            String assetClass = safeValue(row, columns, "asset_class").toUpperCase(Locale.ROOT);
-            String name = safeValue(row, columns, "name");
-            String identifier = safeValue(row, columns, "symbol").toUpperCase(Locale.ROOT);
-            boolean targetAsset = isTargetAsset(assetClass, identifier, name);
-
-            if ("BENEFITS_SAVEBACK".equals(type) && targetAsset) {
+            if ("BENEFITS_SAVEBACK".equals(type)) {
                 savebackSkipped++;
                 continue;
             }
-            if ("MIGRATION".equals(type) && targetAsset) {
+            if ("MIGRATION".equals(type)) {
                 migrationsSkipped++;
                 continue;
             }
-            if (!"BUY".equals(type) || !targetAsset) {
+            if (!"BUY".equals(type)) {
                 otherSkipped++;
                 continue;
             }
 
-            purchases.add(parsePurchase(index + 1, row, columns));
+            purchases.add(parsePurchase(index + 1, row, columns, seenReferences));
         }
 
         return new ParsedFile(sourceRows, purchases, savebackSkipped, migrationsSkipped, otherSkipped);
     }
 
     private ParsedPurchase parsePurchase(int rowNumber, List<String> row,
-                                         Map<String, Integer> columns) {
+                                         Map<String, Integer> columns, Set<String> seenReferences) {
         String transactionId = safeValue(row, columns, "transaction_id");
         String legacyReference = "tr:" + sha256(transactionId.getBytes(StandardCharsets.UTF_8)).substring(0, 48);
         String importReference = portfolioContext.importReference(legacyReference);
         try {
             String assetClass = value(row, columns, "asset_class").toUpperCase(Locale.ROOT);
-            AssetType type = AssetType.valueOf(assetClass);
+            AssetType type = switch (assetClass) {
+                case "STOCK" -> AssetType.STOCK;
+                case "FUND" -> AssetType.FUND;
+                case "ETF" -> AssetType.ETF;
+                case "CRYPTO" -> AssetType.CRYPTO;
+                default -> AssetType.OTHER;
+            };
             String name = value(row, columns, "name");
             String identifier = value(row, columns, "symbol").toUpperCase(Locale.ROOT);
             String currency = value(row, columns, "currency").toUpperCase(Locale.ROOT);
-            if (name.isBlank() || identifier.isBlank() || transactionId.isBlank()) {
-                throw new IllegalArgumentException("Faltan el nombre, el identificador o el ID de transacción");
+            if (assetClass.isBlank() || name.isBlank() || identifier.isBlank() || transactionId.isBlank()) {
+                throw new IllegalArgumentException("Faltan la clase, el nombre, el identificador o el ID de transacción");
+            }
+            if (name.length() > 255 || identifier.length() > 255) {
+                throw new IllegalArgumentException("El nombre o el identificador supera los 255 caracteres");
             }
             if (!"EUR".equals(currency)) {
                 throw new IllegalArgumentException("La moneda debe ser EUR para este importador");
@@ -208,25 +211,39 @@ public class TradeRepublicImportService {
             if (quantity.signum() <= 0 || unitPrice.signum() <= 0) {
                 throw new IllegalArgumentException("Las unidades y el precio deben ser mayores que cero");
             }
-            if (sourceAmount.compareTo(calculatedGross) != 0) {
+            int amountComparison = sourceAmount.compareTo(calculatedGross);
+            // Bond bookings may include accrued interest in amount, separately from fees and taxes.
+            if (sourceAmount.signum() <= 0 || (amountComparison != 0 && !("BOND".equals(assetClass) && amountComparison > 0))) {
                 throw new IllegalArgumentException("El importe no coincide con unidades × precio");
             }
 
             ZonedDateTime dateTime = Instant.parse(value(row, columns, "datetime"))
                     .atZone(DISPLAY_ZONE);
-            Optional<Asset> asset = assetRepository
-                    .findByIdentifierIgnoreCaseAndPlatformIgnoreCaseAndPortfolioId(identifier, PLATFORM, portfolioContext.id());
             boolean alreadyImported = transactionRepository.existsByImportReferenceInAndAssetPortfolioId(
                     List.of(importReference, legacyReference), portfolioContext.id());
-            String message = alreadyImported ? "Esta operación ya se había importado" : null;
-            BigDecimal totalAmount = calculatedGross.add(fees).add(taxes).setScale(2, RoundingMode.HALF_UP);
+            List<Asset> matchingAssets = assetRepository
+                    .findAllByIdentifierIgnoreCaseAndPlatformIgnoreCaseAndPortfolioId(identifier, PLATFORM, portfolioContext.id());
+            if (!alreadyImported && matchingAssets.size() > 1) {
+                throw new IllegalArgumentException("Hay varios activos de Trade Republic con el mismo identificador");
+            }
+            Asset asset = matchingAssets.size() == 1 ? matchingAssets.getFirst() : null;
+            if (!alreadyImported && asset != null && !currency.equals(asset.getCurrency())) {
+                throw new IllegalArgumentException("La divisa de la compra no coincide con la del activo existente");
+            }
+            BigDecimal totalAmount = sourceAmount.add(fees).add(taxes);
+            if (quantity.precision() > 20 || unitPrice.precision() > 20 || totalAmount.precision() > 20) {
+                throw new IllegalArgumentException("Las unidades, el precio o el importe exceden la precisión admitida");
+            }
+            boolean repeated = !seenReferences.add(importReference);
+            String message = alreadyImported ? "Esta operación ya se había importado"
+                    : repeated ? "El ID de transacción ya aparece en este archivo" : null;
 
             return new ParsedPurchase(
-                    rowNumber, dateTime, name, identifier, type, currency, quantity, unitPrice,
-                    fees, taxes, totalAmount, asset.orElse(null), importReference,
-                    !alreadyImported, alreadyImported, message);
+                    rowNumber, dateTime, name, identifier, asset == null ? type : asset.getAssetType(),
+                    currency, quantity, unitPrice, fees, taxes, totalAmount, asset, importReference,
+                    !alreadyImported && !repeated, alreadyImported, message);
         } catch (IllegalArgumentException | ArithmeticException | DateTimeParseException exception) {
-            return ParsedPurchase.skipped(rowNumber, safeValue(row, columns, "datetime"),
+            return ParsedPurchase.skipped(rowNumber,
                     safeValue(row, columns, "name"), safeValue(row, columns, "symbol"),
                     importReference, exception.getMessage());
         }
@@ -241,12 +258,6 @@ public class TradeRepublicImportService {
         asset.setPlatform(PLATFORM);
         asset.setCurrency(purchase.currency());
         return asset;
-    }
-
-    private boolean isTargetAsset(String assetClass, String identifier, String name) {
-        return ("CRYPTO".equals(assetClass) && BITCOIN_SYMBOL.equalsIgnoreCase(identifier))
-                || ("FUND".equals(assetClass)
-                && (GOLD_ISINS.contains(identifier) || name.toLowerCase(Locale.ROOT).contains("gold")));
     }
 
     private Map<String, Integer> headerIndexes(List<String> headers) {
@@ -339,6 +350,7 @@ public class TradeRepublicImportService {
                 purchase.dateTimeText(),
                 purchase.name(),
                 purchase.identifier(),
+                purchase.assetType(),
                 decimalText(purchase.quantity()),
                 decimalText(purchase.unitPrice()),
                 decimalText(purchase.totalAmount()),
@@ -389,7 +401,7 @@ public class TradeRepublicImportService {
             boolean alreadyImported,
             String message
     ) {
-        static ParsedPurchase skipped(int rowNumber, String dateTime, String name, String identifier,
+        static ParsedPurchase skipped(int rowNumber, String name, String identifier,
                                       String importReference, String message) {
             return new ParsedPurchase(rowNumber, null, name, identifier, null, null,
                     null, null, null, null, null, null, importReference, false, false, message);

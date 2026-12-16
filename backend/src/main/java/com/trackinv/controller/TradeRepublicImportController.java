@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 @RestController
-@RequestMapping("/api/imports/trade-republic/btc-gold")
+@RequestMapping({"/api/imports/trade-republic/purchases", "/api/imports/trade-republic/btc-gold"})
 public class TradeRepublicImportController {
 
     private final TradeRepublicImportService importService;

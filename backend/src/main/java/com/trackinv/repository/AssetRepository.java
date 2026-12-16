@@ -15,6 +15,7 @@ public interface AssetRepository extends JpaRepository<Asset, Long> {
     List<Asset> findAllByPortfolioId(Long portfolioId);
     Optional<Asset> findByIdAndPortfolioId(Long id, Long portfolioId);
     Optional<Asset> findByIdentifierIgnoreCaseAndPlatformIgnoreCaseAndPortfolioId(String identifier, String platform, Long portfolioId);
+    List<Asset> findAllByIdentifierIgnoreCaseAndPlatformIgnoreCaseAndPortfolioId(String identifier, String platform, Long portfolioId);
 
     @Modifying
     @Query("update Asset asset set asset.portfolio = :portfolio where asset.portfolio is null")

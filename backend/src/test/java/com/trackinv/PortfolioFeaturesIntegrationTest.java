@@ -84,6 +84,42 @@ class PortfolioFeaturesIntegrationTest {
         mvc.perform(post("/api/watchlist").with(user(alice.getEmail())).with(csrf()).header("X-Portfolio-Id",portfolio.getId()).contentType(MediaType.APPLICATION_JSON).content(input)).andExpect(status().isConflict());
         assertThat(assets.findAllByPortfolioId(portfolio.getId())).hasSize(1); assertThat(trades.findAllWithAssetByPortfolioId(portfolio.getId())).hasSize(1);
     }
+
+    @Test
+    void tradeRepublicPreviewAndImportUseTheActivePortfolioAndSkipReuploads() throws Exception {
+        String csv = """
+                datetime,date,account_type,category,type,asset_class,name,symbol,shares,price,amount,fee,tax,currency,transaction_id
+                "2026-04-10T10:00:00Z",2026-04-10,DEFAULT,TRADING,BUY,STOCK,"Example, Inc.",TEST-STOCK,0.5,50,-25,-1,,EUR,stock-buy
+                "2026-04-11T10:00:00Z",2026-04-11,DEFAULT,TRADING,BUY,CRYPTO,Example Coin,TEST-COIN,2,10,-20,,,EUR,crypto-buy
+                "2026-04-12T10:00:00Z",2026-04-12,DEFAULT,CASH,CUSTOMER_INBOUND,,,,,,100,,,EUR,cash-transfer
+                """;
+        var file = new MockMultipartFile("file", "trade-republic.csv", "text/csv",
+                csv.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        String endpoint = "/api/imports/trade-republic/purchases";
+
+        mvc.perform(multipart(endpoint + "/preview").file(file).with(user(alice.getEmail())).with(csrf())
+                        .header("X-Portfolio-Id", portfolio.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.importableRows").value(2))
+                .andExpect(jsonPath("$.rows[0].assetType").value("STOCK"))
+                .andExpect(jsonPath("$.rows[1].assetType").value("CRYPTO"));
+        assertThat(trades.findAllWithAssetByPortfolioId(portfolio.getId())).hasSize(1);
+
+        mvc.perform(multipart(endpoint).file(file).with(user(alice.getEmail())).with(csrf())
+                        .header("X-Portfolio-Id", portfolio.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.importedRows").value(2))
+                .andExpect(jsonPath("$.createdAssets").value(2));
+        mvc.perform(multipart("/api/imports/trade-republic/btc-gold").file(file).with(user(alice.getEmail())).with(csrf())
+                        .header("X-Portfolio-Id", portfolio.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.importedRows").value(0));
+        assertThat(trades.findAllWithAssetByPortfolioId(portfolio.getId())).hasSize(3)
+                .filteredOn(trade -> "TEST-STOCK".equals(trade.getAsset().getIdentifier()))
+                .singleElement().satisfies(trade -> assertThat(trade.getTotalAmount()).isEqualByComparingTo("26"));
+        assertThat(trades.findAllWithAssetByPortfolioId(foreign.getId())).isEmpty();
+    }
+
     @Test void csvIsUtf8EscapesCellsAndProtectsAgainstSpreadsheetFormulas() throws Exception {
         String csv=mvc.perform(get("/api/portfolio/backup/assets.csv").with(user(alice.getEmail())).header("X-Portfolio-Id",portfolio.getId())).andExpect(status().isOk()).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
         assertThat(csv).startsWith("\uFEFF").contains("\"'=FORMULA; Fondo\"");

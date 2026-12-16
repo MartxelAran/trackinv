@@ -328,7 +328,7 @@ function TradeRepublicImportPanel() {
           {file ? file.name : 'Selecciona el CSV de Trade Republic'}
         </h3>
         <p className="mt-2 text-sm text-slate-500">
-          Se revisarán las compras de Bitcoin y oro físico. Los movimientos de tarjeta y cuenta no se importarán.
+          Revisa las compras en EUR de acciones, fondos, ETF, criptomonedas, bonos y otros productos del CSV.
         </p>
         <input
           type="file"
@@ -363,14 +363,14 @@ function TradeRepublicImportPanel() {
         <>
           <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <Summary label="Filas en el archivo" value={preview.sourceRows} />
-            <Summary label="Compras BTC y oro detectadas" value={preview.purchaseRows} />
+            <Summary label="Compras detectadas" value={preview.purchaseRows} />
             <Summary label="Listas para importar" value={preview.importableRows} />
             <Summary label="Ya importadas" value={preview.alreadyImportedRows} />
           </section>
 
           <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-            <p>Se importarán compras reales con precio y unidades del CSV. Los importes totales se calcularán con precio, unidades, comisiones e impuestos por separado.</p>
-            <p>Se omiten {preview.savebackRowsSkipped} Saveback porque este archivo no incluye las unidades ni el precio ejecutado; también se omiten {preview.migrationRowsSkipped} movimientos de migración y {preview.otherRowsSkipped} filas fuera del alcance (otros activos o movimientos de cuenta).</p>
+            <p>El coste total incluye el importe de compra, las comisiones y los impuestos del CSV. Los bonos y derivados se clasifican como «Otro».</p>
+            <p>Se omiten {preview.savebackRowsSkipped} filas de Saveback, {preview.migrationRowsSkipped} de migración y {preview.otherRowsSkipped} de otros movimientos, como ventas, dividendos o pagos con tarjeta.</p>
             {newAssets > 0 && <p>Al confirmar, se crearán {newAssets} activos con los nombres e identificadores del archivo.</p>}
           </div>
 
@@ -407,11 +407,14 @@ function TradeRepublicImportPanel() {
                   {preview.rows.map((row) => (
                     <tr key={row.rowNumber}>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-600">{row.dateTime.replace('T', ' ')}</td>
-                      <td className="px-4 py-3 font-medium text-slate-800">{row.name || '—'}</td>
+                      <td className="px-4 py-3 font-medium text-slate-800">
+                        {row.name || '—'}
+                        {row.assetType && <span className="mt-1 block text-xs font-normal text-slate-500">{assetTypes.find(type => type.value === row.assetType)?.label}</span>}
+                      </td>
                       <td className="px-4 py-3 font-mono text-xs text-slate-600">{row.identifier || '—'}</td>
                       <td className="px-4 py-3 text-right tabular-nums text-slate-700">{row.quantity ?? '—'}</td>
-                      <td className="px-4 py-3 text-right tabular-nums text-slate-700">{row.unitPrice ?? '—'} €</td>
-                      <td className="px-4 py-3 text-right tabular-nums text-slate-700">{row.totalAmount ?? '—'} €</td>
+                      <td className="px-4 py-3 text-right tabular-nums text-slate-700">{formatAmount(row.unitPrice)}</td>
+                      <td className="px-4 py-3 text-right tabular-nums text-slate-700">{formatAmount(row.totalAmount)}</td>
                       <td className="px-4 py-3">
                         <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${row.importable ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
                           {row.importable ? (row.assetExists ? 'Importar' : 'Crear activo e importar') : row.message ?? 'Omitida'}
@@ -439,7 +442,7 @@ export default function Import() {
         {([
           { value: 'MYINVESTOR', label: 'MyInvestor', description: 'CSV de órdenes de fondos', icon: FileUp },
           { value: 'INVERSIS', label: 'Inversis · MyInvestor', description: 'XLS de suscripciones ejecutadas', icon: FileUp },
-          { value: 'TRADE_REPUBLIC', label: 'Trade Republic', description: 'CSV de compras de BTC y oro', icon: FileUp },
+          { value: 'TRADE_REPUBLIC', label: 'Trade Republic', description: 'CSV de compras de inversión', icon: FileUp },
           { value: 'MANUAL', label: 'Entrada manual', description: 'Cualquier activo y plataforma', icon: PenLine },
         ] as const).map(({ value, label, description, icon: Icon }) => (
           <button key={value} type="button" aria-pressed={source === value} onClick={() => setSource(value)}

@@ -81,6 +81,7 @@ export type TradeRepublicImportPreviewRow = {
   dateTime: string
   name: string
   identifier: string
+  assetType: AssetType | null
   quantity: string | null
   unitPrice: string | null
   totalAmount: string | null
@@ -145,7 +146,7 @@ export async function previewTradeRepublicPurchases(file: File) {
   const form = new FormData()
   form.append('file', file)
   const response = await apiClient.post<TradeRepublicImportPreview>(
-    '/imports/trade-republic/btc-gold/preview',
+    '/imports/trade-republic/purchases/preview',
     form,
   )
   return response.data
@@ -155,7 +156,7 @@ export async function importTradeRepublicPurchases(file: File) {
   const form = new FormData()
   form.append('file', file)
   const response = await apiClient.post<TradeRepublicImportResult>(
-    '/imports/trade-republic/btc-gold',
+    '/imports/trade-republic/purchases',
     form,
   )
   return response.data

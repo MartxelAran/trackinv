@@ -246,6 +246,12 @@ El proyecto se encuentra en una fase inicial de desarrollo (MVP).
 
 También existen importadores específicos de MyInvestor y Trade Republic, análisis por divisa e integración de históricos de mercado. Esto no equivale a disponer de un importador genérico ni de valoraciones oficiales para todos los activos: parte del análisis utiliza estimaciones basadas en un instrumento de referencia.
 
+### Compras de Trade Republic
+
+En **Añadir operación → Trade Republic**, sube el CSV de movimientos. La vista previa muestra las filas `BUY` en EUR con fecha, identificador, unidades, precio e importe verificables. El importador utiliza la clase indicada en el archivo. Los productos marcados como `FUND` se muestran como **Fondo**, y los marcados como `ETF` como **ETF**. Los bonos, derivados y otras clases sin categoría propia se guardan como **Otro**. En las compras de bonos, el importe del CSV puede incluir intereses corridos. El coste total conserva ese importe y añade las comisiones e impuestos registrados por separado.
+
+Cuando el identificador coincide con un activo de Trade Republic en la cartera activa, la importación reutiliza ese activo y conserva su clasificación. Puedes volver a subir un CSV anterior para incorporar compras de otros productos. Los identificadores de transacción impiden duplicar las compras ya importadas. Se omiten las ventas, dividendos, Saveback, migraciones y movimientos de efectivo o tarjeta.
+
 La interfaz permite consultar activos y operaciones, editar el símbolo de mercado y crear activos y operaciones desde la entrada manual. Transacciones también permite editar y eliminar operaciones con revisión y confirmación; siguen pendientes los formularios generales de edición y borrado de activos. Hay pruebas unitarias y de integración de integridad del historial, permisos, importaciones, objetivos, rebalanceo, aportaciones y cotizaciones. La cobertura se amplía de forma incremental y no constituye una validación de todos los posibles escenarios financieros.
 
 ### Evolución de la cartera
