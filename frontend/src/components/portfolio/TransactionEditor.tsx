@@ -1,3 +1,4 @@
+import CalendarField from '../CalendarField'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { LoaderCircle, X } from 'lucide-react'
@@ -82,7 +83,7 @@ export default function TransactionEditor({ id, mode, assets, onClose, onSaved, 
         <p className="text-xs leading-5 text-slate-500 sm:col-span-2">Si solo corriges notas o fechas, conservamos el neto original importado. Cambiar unidades, precio o gastos recalcula el importe. Completa las unidades y el precio de las operaciones incompletas antes de guardar.</p>
         <label className="text-xs font-medium text-slate-600">Activo<select value={form.assetId} onChange={event => change('assetId', Number(event.target.value))} className={field}>{assets.map(asset => <option key={asset.id} value={asset.id}>{asset.name} · {asset.platform} · {asset.currency}</option>)}</select></label>
         <label className="text-xs font-medium text-slate-600">Tipo<select value={form.type} onChange={event => { change('type', event.target.value as TransactionRequest['type']); change('amount', null); change('quantity', null); change('unitPrice', null); change('fees', null); change('taxes', null) }} className={field}><option value="BUY">Compra</option><option value="SELL">Venta</option><option value="DIVIDEND">Dividendo</option><option value="FEE">Comisión</option></select></label>
-        <label className="text-xs font-medium text-slate-600">Fecha<input required type="date" value={form.date} onChange={event => change('date', event.target.value)} className={field} /></label><label className="text-xs font-medium text-slate-600">Hora<input required type="time" step="1" value={form.time} onChange={event => change('time', event.target.value)} className={field} /></label>
+        <CalendarField label="Fecha" labelClassName="text-xs font-medium text-slate-600" required value={form.date} onChange={value => change('date', value)} className={field} /><label className="text-xs font-medium text-slate-600">Hora<input required type="time" step="1" value={form.time} onChange={event => change('time', event.target.value)} className={field} /></label>
         {trade ? <>{numeric('Unidades', 'quantity', true)}{numeric('Precio de ejecución', 'unitPrice', true)}</> : numeric(fee ? 'Importe de la comisión' : 'Dividendo bruto', 'amount', true)}
         {!fee && <>{numeric('Comisiones', 'fees')}{numeric('Impuestos', 'taxes')}</>}
         <label className="text-xs font-medium text-slate-600 sm:col-span-2">Notas<textarea maxLength={1000} rows={3} value={form.notes ?? ''} onChange={event => change('notes', event.target.value)} className={field} /></label>

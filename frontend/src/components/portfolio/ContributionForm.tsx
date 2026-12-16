@@ -1,3 +1,4 @@
+import CalendarField from '../CalendarField'
 import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { ContributionInput } from '../../types/contributions'
@@ -20,8 +21,8 @@ export default function ContributionForm({ currencies, onSave, onCancel }: { cur
     <label className="text-xs font-medium text-slate-600 sm:col-span-2">Nombre del plan<input required maxLength={100} pattern=".*\S.*" value={form.name} onChange={event => setForm({ ...form, name: event.target.value })} placeholder="Ej. Ahorro mensual para estudios" className={field} /></label>
     <label className="text-xs font-medium text-slate-600">Importe mensual<input required inputMode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?" maxLength={19} value={form.amount} onChange={event => setForm({ ...form, amount: event.target.value })} className={field} /></label>
     <label className="text-xs font-medium text-slate-600">Divisa del plan<select value={form.currency} onChange={event => setForm({ ...form, currency: event.target.value })} className={field}>{[...new Set(['EUR', 'USD', ...currencies])].map(code => <option key={code}>{code}</option>)}</select></label>
-    <label className="text-xs font-medium text-slate-600">Primera aportación<input required type="date" value={form.startDate} onChange={event => setForm({ ...form, startDate: event.target.value })} className={field} /></label>
-    <label className="text-xs font-medium text-slate-600">Fecha final (opcional)<input type="date" min={form.startDate} value={form.endDate} onChange={event => setForm({ ...form, endDate: event.target.value })} className={field} /></label>
+    <CalendarField label="Primera aportación" labelClassName="text-xs font-medium text-slate-600" required value={form.startDate} onChange={value => setForm({ ...form, startDate: value })} className={field} />
+    <CalendarField label="Fecha final (opcional)" labelClassName="text-xs font-medium text-slate-600" min={form.startDate} value={form.endDate} onChange={value => setForm({ ...form, endDate: value })} className={field} />
     <p className="text-xs leading-5 text-slate-500 sm:col-span-2">Se repetirá el día de la primera aportación. En meses más cortos se usará el último día. El plan organiza tus aportaciones: no mueve dinero ni registra compras.</p>
     {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800 sm:col-span-2">{error}</p>}
     <div className="flex justify-end gap-2 sm:col-span-2"><button type="button" onClick={onCancel} className="rounded-lg border border-slate-200 px-3 py-2 text-sm">Cancelar</button><button type="submit" className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white">{busy ? 'Guardando…' : 'Crear plan mensual'}</button></div>

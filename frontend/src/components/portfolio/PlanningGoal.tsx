@@ -1,3 +1,4 @@
+import CalendarField from '../CalendarField'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Target } from 'lucide-react'
@@ -45,7 +46,7 @@ export default function PlanningGoal({ goal, currencies, onSave }: {
     {editing && <form onSubmit={submit} className="mt-5 border-t border-slate-100 pt-5"><fieldset disabled={busy} className="space-y-4 disabled:opacity-60">
       <div className="grid gap-4 sm:grid-cols-3">
         <label className="text-xs font-medium text-slate-600">Importe objetivo<input required inputMode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?" maxLength={19} value={amount} onChange={event => setAmount(event.target.value)} placeholder="Ej. 30000" className={field} /></label>
-        <label className="text-xs font-medium text-slate-600">Fecha objetivo<input required type="date" value={date} onChange={event => setDate(event.target.value)} className={field} /></label>
+        <CalendarField label="Fecha objetivo" labelClassName="text-xs font-medium text-slate-600" required value={date} onChange={value => setDate(value)} className={field} />
         <label className="text-xs font-medium text-slate-600">Divisa del objetivo<select value={currency} onChange={event => setCurrency(event.target.value)} className={field}>{[...new Set(['EUR', 'USD', goal.currency, ...currencies])].map(code => <option key={code}>{code}</option>)}</select></label>
       </div>
       {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}

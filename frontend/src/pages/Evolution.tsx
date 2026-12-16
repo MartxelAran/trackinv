@@ -1,3 +1,4 @@
+import CalendarField from '../components/CalendarField'
 import { useEffect, useId, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
@@ -28,8 +29,8 @@ export default function Evolution() {
   return <main className="page-shell">
     <PageHeading eyebrow="Mi patrimonio" title="Evolución de tu cartera" description="Tu capital registrado y el valor estimado de las inversiones que conservas, día a día y por divisa."><Link to="/market-status" className="secondary-action">Revisar cotizaciones</Link></PageHeading>
     <form className="surface flex flex-wrap items-end gap-3 p-4" onSubmit={event => { event.preventDefault(); setLoading(true); setError(null); setRequest({ from, to, revision: request.revision + 1 }) }}>
-      <label className="text-xs text-slate-600">Desde<input type="date" value={from} max={to || localToday()} onChange={event => setFrom(event.target.value)} className="mt-1 block rounded-lg border border-slate-200 bg-white p-2 text-sm" /></label>
-      <label className="text-xs text-slate-600">Hasta<input type="date" value={to} min={from || undefined} max={localToday()} onChange={event => setTo(event.target.value)} className="mt-1 block rounded-lg border border-slate-200 bg-white p-2 text-sm" /></label>
+      <CalendarField label="Desde" labelClassName="text-xs text-slate-600" value={from} max={to || localToday()} onChange={value => setFrom(value)} className="mt-1 block rounded-lg border border-slate-200 bg-white p-2 text-sm" />
+      <CalendarField label="Hasta" labelClassName="text-xs text-slate-600" value={to} min={from || undefined} max={localToday()} onChange={value => setTo(value)} className="mt-1 block rounded-lg border border-slate-200 bg-white p-2 text-sm" />
       <button disabled={loading} className="primary-action">{loading ? 'Calculando…' : 'Aplicar intervalo'}</button>
       {data && <label className="text-xs text-slate-600">Divisa<select aria-label="Divisa de evolución" value={series?.currency ?? ''} onChange={event => setCurrency(event.target.value)} className="mt-1 block rounded-lg border border-slate-200 bg-white p-2 text-sm">{data.currencies.map(row => <option key={row.currency}>{row.currency}</option>)}</select></label>}
     </form>

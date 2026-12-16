@@ -1,3 +1,4 @@
+import CalendarField from '../CalendarField'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
@@ -240,7 +241,7 @@ export default function ManualImportPanel({ active }: { active: boolean }) {
                   </div>
                 </fieldset>}
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <label className="text-sm font-medium text-slate-700">Fecha de ejecución<input type="date" required value={form.date} onChange={(event) => change('date', event.target.value)} className={inputClass} /></label>
+                  <CalendarField label="Fecha de ejecución" labelClassName="text-sm font-medium text-slate-700" required value={form.date} onChange={value => change('date', value)} className={inputClass} />
                   <label className="text-sm font-medium text-slate-700">Hora<input type="time" required step="1" value={form.time} onChange={(event) => change('time', event.target.value)} className={inputClass} /></label>
                   {isTrade ? <>
                     {byAmount ? <DecimalField label={`Total pagado, incluidos gastos (${asset?.currency ?? 'divisa del activo'})`} value={form.amount} onChange={(value) => change('amount', value)} />

@@ -1,3 +1,4 @@
+import CalendarField from '../CalendarField'
 import { useId, useMemo, useState } from 'react'
 import { CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import MarketChartRange from './MarketChartRange'
@@ -102,14 +103,8 @@ export default function MarketPriceChart({
       </div>
 
       <div className="flex flex-wrap items-end gap-3 rounded-xl bg-slate-50 p-3">
-        <label className="text-xs font-medium text-slate-600">
-          Desde
-          <input type="date" value={fromDate} max={toDate || undefined} onChange={(event) => setFromDate(event.target.value)} className="mt-1 block rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm font-normal text-slate-700" />
-        </label>
-        <label className="text-xs font-medium text-slate-600">
-          Hasta
-          <input type="date" value={toDate} min={fromDate || undefined} onChange={(event) => setToDate(event.target.value)} className="mt-1 block rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm font-normal text-slate-700" />
-        </label>
+        <CalendarField label="Desde" labelClassName="text-xs font-medium text-slate-600" value={fromDate} max={toDate || undefined} onChange={value => setFromDate(value)} className="mt-1 block rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm font-normal text-slate-700" />
+        <CalendarField label="Hasta" labelClassName="text-xs font-medium text-slate-600" value={toDate} min={fromDate || undefined} onChange={value => setToDate(value)} className="mt-1 block rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm font-normal text-slate-700" />
         <div className="flex flex-wrap gap-1.5 pb-0.5">
           {([['1M', 1], ['3M', 3], ['6M', 6], ['1A', 12], ['3A', 36], ['Todo', null]] as const).map(([label, months]) => (
             <button key={label} type="button" onClick={() => selectPeriod(months)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition hover:border-emerald-300 hover:text-emerald-700">{label}</button>

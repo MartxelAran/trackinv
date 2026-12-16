@@ -1,3 +1,4 @@
+import CalendarField from '../components/CalendarField'
 import PageHeading from '../components/PageHeading'
 import { useEffect, useState } from 'react'
 import { LoaderCircle, Plus } from 'lucide-react'
@@ -33,7 +34,7 @@ export default function Contributions() {
   async function create(input: ContributionInput) { await createContribution(input); setCreating(false); setNotice('Plan mensual guardado. No se ha registrado ninguna compra.'); reload() }
   return <main className="page-shell">
     <PageHeading eyebrow="PASO A PASO" title="Tus aportaciones mensuales" description="Planifica tus compras y haz del ahorro un hábito."><button disabled={creating || loading} onClick={() => setCreating(true)} className="primary-action"><Plus size={16} />Nuevo plan</button></PageHeading>
-    <div className="flex flex-wrap items-end gap-3"><label className="text-xs font-medium text-slate-600">Mes de las aportaciones<input type="month" required value={month} onChange={event => { if (event.target.value) { setLoading(true); setError(null); setMonth(event.target.value) } }} className="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" /></label><button disabled={loading} onClick={reload} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600 disabled:opacity-40">Actualizar calendario</button></div>
+    <div className="flex flex-wrap items-end gap-3"><CalendarField label="Mes de las aportaciones" labelClassName="text-xs font-medium text-slate-600" type="month" required value={month} onChange={value => { if (value) { setLoading(true); setError(null); setMonth(value) } }} className="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" /><button disabled={loading} onClick={reload} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600 disabled:opacity-40">Actualizar calendario</button></div>
     {notice && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
     {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}<button onClick={reload} className="ml-2 underline">Reintentar</button></p>}
     {creating && <ContributionForm currencies={assets.map(asset => asset.currency)} onCancel={() => setCreating(false)} onSave={create} />}
