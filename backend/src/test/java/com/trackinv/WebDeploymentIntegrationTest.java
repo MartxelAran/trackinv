@@ -28,6 +28,8 @@ class WebDeploymentIntegrationTest {
             mvc.perform(get(route)).andExpect(status().isOk()).andExpect(forwardedUrl("/index.html"));
             mvc.perform(head(route)).andExpect(status().isOk());
         }
+        mvc.perform(get("/portfolio/42")).andExpect(status().isOk()).andExpect(forwardedUrl("/index.html"));
+        mvc.perform(head("/portfolio/42")).andExpect(status().isOk());
         mvc.perform(get("/index.html")).andExpect(status().isOk()).andExpect(content().string(containsString("Trackinv deployment fixture")));
         mvc.perform(get("/brand/deployment-test.svg")).andExpect(status().isOk()).andExpect(content().contentTypeCompatibleWith("image/svg+xml"));
         mvc.perform(get("/assets/deployment-test.js")).andExpect(status().isOk()).andExpect(header().string("Cache-Control",containsString("immutable")));
@@ -36,6 +38,7 @@ class WebDeploymentIntegrationTest {
         mvc.perform(get("/api/health")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UP"));
         for(String path:new String[]{"/api/assets","/api/transactions","/api/portfolio/backup","/api/portfolio/evolution","/api/watchlist","/api/does-not-exist"}) mvc.perform(get(path)).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/does-not-exist").with(user(email))).andExpect(status().isNotFound());
+        mvc.perform(get("/portfolio/missing.js").with(user(email))).andExpect(status().isNotFound());
         mvc.perform(get("/brand/missing.svg")).andExpect(status().isNotFound());
         mvc.perform(get("/assets/missing.js")).andExpect(status().isNotFound());
         mvc.perform(post("/api/assets").with(user(email))).andExpect(status().isForbidden());

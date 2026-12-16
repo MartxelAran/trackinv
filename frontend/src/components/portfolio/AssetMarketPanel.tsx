@@ -1,108 +1,124 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { LoaderCircle } from 'lucide-react'
-import { getMarketHistory, getTransactionsByAsset, updateAsset } from '../../services/portfolioService'
+import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react'
+import { ChartNoAxesCombined, LoaderCircle, Settings2 } from 'lucide-react'
+import { getMarketHistory, getTransactionsByAsset } from '../../services/portfolioService'
 import { getImportErrorMessage } from '../../services/importService'
 import type { Asset, InvestmentTransaction, MarketHistory } from '../../types/portfolio'
-import SymbolSearch from '../SymbolSearch'
+import AssetReferenceDialog from './AssetReferenceDialog'
 
 const MarketPriceChart = lazy(() => import('../dashboard/MarketPriceChart'))
 
-export default function AssetMarketPanel({ asset, onClose, onUpdated }: {
+export default function AssetMarketPanel({ asset, initiallyConfigure, onUpdated }: {
   asset: Asset
-  onClose: () => void
+  initiallyConfigure: boolean
   onUpdated: (asset: Asset) => void
 }) {
-  const [marketSymbol, setMarketSymbol] = useState(asset.marketSymbol ?? '')
+  const titleId = useId()
+  const chartHeading = useRef<HTMLHeadingElement>(null)
+  const referenceTrigger = useRef<HTMLButtonElement>(null)
+  const [referenceOpen, setReferenceOpen] = useState(initiallyConfigure)
   const [chartCurrency, setChartCurrency] = useState<'EUR' | 'USD'>(asset.currency === 'USD' ? 'USD' : 'EUR')
   const [marketHistory, setMarketHistory] = useState<MarketHistory | null>(null)
   const [assetTransactions, setAssetTransactions] = useState<InvestmentTransaction[]>([])
   const [marketLoading, setMarketLoading] = useState(Boolean(asset.marketSymbol))
   const [marketError, setMarketError] = useState<string | null>(null)
-  const [savingSymbol, setSavingSymbol] = useState(false)
-  const saving = useRef(false)
+  const [revision, setRevision] = useState(0)
 
   useEffect(() => {
     if (!asset.marketSymbol) return
-    let active = true
-    Promise.all([getMarketHistory(asset.id, chartCurrency), getTransactionsByAsset(asset.id)])
+    const request = new AbortController()
+    Promise.all([getMarketHistory(asset.id, chartCurrency, request.signal), getTransactionsByAsset(asset.id, request.signal)])
       .then(([marketResult, transactionResult]) => {
-        if (active) { setMarketHistory(marketResult); setAssetTransactions(transactionResult) }
+        if (!request.signal.aborted) {
+          setMarketHistory(marketResult)
+          setAssetTransactions(transactionResult)
+        }
       })
-      .catch((requestError: unknown) => { if (active) setMarketError(getImportErrorMessage(requestError)) })
-      .finally(() => { if (active) setMarketLoading(false) })
-    return () => { active = false }
-  }, [asset.id, asset.marketSymbol, chartCurrency])
+      .catch((requestError: unknown) => {
+        if (!request.signal.aborted) setMarketError(getImportErrorMessage(requestError))
+      })
+      .finally(() => { if (!request.signal.aborted) setMarketLoading(false) })
+    return () => request.abort()
+  }, [asset.id, asset.marketSymbol, chartCurrency, revision])
 
   function resetMarket(loading: boolean) {
-    setMarketHistory(null); setAssetTransactions([]); setMarketError(null); setMarketLoading(loading)
+    setMarketHistory(null)
+    setAssetTransactions([])
+    setMarketError(null)
+    setMarketLoading(loading)
   }
 
   function changeCurrency(currency: 'EUR' | 'USD') {
     if (currency === chartCurrency) return
-    resetMarket(Boolean(asset.marketSymbol))
+    resetMarket(true)
     setChartCurrency(currency)
   }
 
-  async function saveMarketSymbol() {
-    if (saving.current) return
-    saving.current = true; setSavingSymbol(true); setMarketError(null)
-    try {
-      const updated = await updateAsset(asset.id, {
-        name: asset.name, identifier: asset.identifier, assetType: asset.assetType,
-        platform: asset.platform, currency: asset.currency, marketSymbol: marketSymbol.trim() || null,
-      })
-      setMarketSymbol(updated.marketSymbol ?? '')
-      if (updated.marketSymbol !== asset.marketSymbol) resetMarket(Boolean(updated.marketSymbol))
-      // Updating an inactive asset must not change the active URL or reopen its panel.
-      onUpdated(updated)
-    } catch (requestError) { setMarketError(getImportErrorMessage(requestError)) }
-    finally { saving.current = false; setSavingSymbol(false) }
+  function closeReference() {
+    setReferenceOpen(false)
+    requestAnimationFrame(() => referenceTrigger.current?.focus({ preventScroll: true }))
   }
 
-  const symbolUnchanged = (marketSymbol.trim() || null) === (asset.marketSymbol ?? null)
-  const goldAssetUsesAppleTicker = /gold|oro/i.test(asset.name) && marketSymbol.trim().toUpperCase() === 'AAPL'
+  function referenceSaved(updated: Asset) {
+    resetMarket(Boolean(updated.marketSymbol))
+    setRevision(current => current + 1)
+    onUpdated(updated)
+    setReferenceOpen(false)
+    requestAnimationFrame(() => chartHeading.current?.focus({ preventScroll: true }))
+  }
 
   return (
-    <section className="overflow-hidden surface" aria-label={`Mercado de ${asset.name}`}>
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
-        <div>
-          <h3 className="font-semibold text-slate-900">Mercado de {asset.name}</h3>
-          <p className="mt-1 text-sm text-slate-500">Elige un símbolo de mercado equivalente si el producto exacto no está disponible.</p>
-        </div>
-        <button type="button" onClick={onClose} className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50">Cerrar</button>
-      </div>
-      <div className="space-y-4 p-5 sm:p-6">
-        <SymbolSearch disabled={savingSymbol} onSelect={(result) => setMarketSymbol(result.marketSymbol)} />
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <label className="min-w-0 flex-1">
-            <span className="mb-1 block text-xs font-medium text-slate-600">Símbolo de mercado de Twelve Data</span>
-            <input value={marketSymbol} disabled={savingSymbol} maxLength={100} onChange={(event) => setMarketSymbol(event.target.value)} placeholder="Ej.: VWCE:XETR o BTC/USD" className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100" />
-            <span className="mt-1 block text-xs text-slate-500">Referencia guardada para este activo: <strong className="font-semibold text-slate-700">{asset.marketSymbol || 'ninguna'}</strong></span>
-          </label>
-          <button type="button" disabled={savingSymbol || symbolUnchanged} onClick={() => void saveMarketSymbol()} className="self-end rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50">
-            {savingSymbol ? 'Comprobando y guardando…' : symbolUnchanged && asset.marketSymbol ? 'Guardada' : 'Guardar referencia'}
+    <section className="overflow-hidden surface" aria-labelledby={titleId}>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-slate-100 px-4 py-3 sm:px-6">
+        <h2 id={titleId} ref={chartHeading} tabIndex={-1} className="text-lg font-semibold tracking-tight text-slate-900 focus:outline-none">
+          Curva de precio
+        </h2>
+        {asset.marketSymbol && <div className="flex flex-wrap items-center gap-2">
+          <div role="group" aria-label="Divisa de la curva" className="flex items-center gap-1 rounded-xl bg-slate-100 p-1">
+            {(['EUR', 'USD'] as const).map(currency => (
+              <button key={currency} type="button" aria-pressed={chartCurrency === currency} onClick={() => changeCurrency(currency)}
+                className={`min-h-9 rounded-lg px-2.5 text-xs font-semibold ${chartCurrency === currency ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600 hover:bg-slate-200'}`}>
+                {currency}
+              </button>
+            ))}
+          </div>
+          <button ref={referenceTrigger} type="button" onClick={() => setReferenceOpen(true)} className="secondary-action" aria-haspopup="dialog">
+            <Settings2 size={16} aria-hidden="true" /> Cambiar referencia
           </button>
-        </div>
-        {goldAssetUsesAppleTicker && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">AAPL corresponde a Apple, no al oro. Para una referencia de oro puedes usar, por ejemplo, GLD o IAU; comprueba que el símbolo esté disponible en Twelve Data antes de guardarlo.</p>}
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-1 text-xs font-medium text-slate-600">Ver cotizaciones en</span>
-          {(['EUR', 'USD'] as const).map((currency) => (
-            <button key={currency} type="button" aria-pressed={chartCurrency === currency} onClick={() => changeCurrency(currency)} className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${chartCurrency === currency ? 'bg-slate-900 text-white' : 'border border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:text-emerald-700'}`}>
-              {currency === 'EUR' ? '€ EUR' : '$ USD'}
+        </div>}
+      </div>
+      <div className="space-y-4 p-4 sm:p-6">
+        {!asset.marketSymbol && (
+          <div className="grid justify-items-center gap-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center sm:p-10">
+            <ChartNoAxesCombined size={25} aria-hidden="true" className="text-emerald-700" />
+            <div>
+              <p className="font-semibold text-slate-900">Este activo aún no tiene cotización</p>
+              <p className="mt-1 text-sm text-slate-500">Vincula una referencia con histórico para ver la curva y tus operaciones sobre ella.</p>
+            </div>
+            <button ref={referenceTrigger} type="button" onClick={() => setReferenceOpen(true)} className="primary-action" aria-haspopup="dialog">
+              Configurar cotización
             </button>
-          ))}
-        </div>
-        {!asset.marketSymbol && <p className="text-xs text-slate-500">Introduce y guarda un ticker antes de consultar la curva. Puedes elegir un ETF parecido que siga el mismo índice o activo.</p>}
-        {marketError && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{marketError}</p>}
-        {!marketLoading && marketHistory?.warnings?.map((warning) => <p key={warning} role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm leading-6 text-amber-900">{warning}</p>)}
-        {marketLoading && <p className="flex items-center gap-2 text-sm text-slate-500"><LoaderCircle className="animate-spin" size={16} /> Cargando precios de mercado…</p>}
+          </div>
+        )}
+        {marketError && <div className="space-y-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+          <p role="alert">{marketError}</p>
+          <button type="button" className="secondary-action" onClick={() => {
+            resetMarket(true)
+            setRevision(current => current + 1)
+          }}>Reintentar</button>
+        </div>}
+        {!marketLoading && marketHistory?.warnings?.map(warning => <p key={warning} role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm leading-6 text-amber-900">{warning}</p>)}
+        {marketLoading && <p role="status" className="flex items-center gap-2 text-sm text-slate-500"><LoaderCircle className="animate-spin" size={16} aria-hidden="true" /> Cargando precios de mercado…</p>}
         {!marketLoading && marketHistory && marketHistory.prices.length === 0 && <p className="text-sm text-slate-500">El proveedor no devolvió precios para este símbolo.</p>}
         {!marketLoading && marketHistory && marketHistory.prices.length > 0 && (
-          <Suspense fallback={<p className="text-sm text-slate-500">Preparando gráfico…</p>}>
-            <MarketPriceChart key={asset.id} prices={marketHistory.prices} transactions={assetTransactions} currency={marketHistory.currency} sourceCurrency={marketHistory.sourceCurrency} marketName={marketHistory.marketName} exchange={marketHistory.exchange} latestDate={marketHistory.latestDate} latestClose={marketHistory.latestClose} dailyChange={marketHistory.dailyChange} dailyChangePercent={marketHistory.dailyChangePercent} transactionCurrency={asset.currency} symbol={marketHistory.marketSymbol} />
+          <Suspense fallback={<p role="status" className="text-sm text-slate-500">Preparando gráfico…</p>}>
+            <MarketPriceChart prices={marketHistory.prices} transactions={assetTransactions} currency={marketHistory.currency}
+              sourceCurrency={marketHistory.sourceCurrency} marketName={marketHistory.marketName} exchange={marketHistory.exchange}
+              latestDate={marketHistory.latestDate} latestClose={marketHistory.latestClose} dailyChange={marketHistory.dailyChange}
+              dailyChangePercent={marketHistory.dailyChangePercent} transactionCurrency={asset.currency} symbol={marketHistory.marketSymbol} chartFirst />
           </Suspense>
         )}
       </div>
+      {referenceOpen && <AssetReferenceDialog asset={asset} onClose={closeReference} onSaved={referenceSaved} />}
     </section>
   )
 }

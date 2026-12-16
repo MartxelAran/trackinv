@@ -35,8 +35,8 @@ export async function createTransaction(transaction: TransactionRequest) {
   return response.data
 }
 
-export async function getTransactionsByAsset(assetId: number) {
-  const response = await apiClient.get<InvestmentTransaction[]>(`/transactions/asset/${assetId}`)
+export async function getTransactionsByAsset(assetId: number, signal?: AbortSignal) {
+  const response = await apiClient.get<InvestmentTransaction[]>(`/transactions/asset/${assetId}`, { signal })
   return response.data
 }
 
@@ -55,7 +55,7 @@ export async function updateAsset(assetId: number, asset: AssetUpdate) {
   return response.data
 }
 
-export async function getMarketHistory(assetId: number, currency: string) {
-  const response = await apiClient.get<MarketHistory>(`/market-data/assets/${assetId}/history`, { params: { currency } })
+export async function getMarketHistory(assetId: number, currency: string, signal?: AbortSignal) {
+  const response = await apiClient.get<MarketHistory>(`/market-data/assets/${assetId}/history`, { params: { currency }, signal })
   return response.data
 }

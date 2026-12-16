@@ -33,6 +33,7 @@ export default function MarketPriceChart({
   transactionCurrency,
   symbol,
   showTrades = true,
+  chartFirst = false,
 }: {
   prices: PricePoint[]
   transactions: InvestmentTransaction[]
@@ -47,6 +48,7 @@ export default function MarketPriceChart({
   transactionCurrency: string
   symbol: string
   showTrades?: boolean
+  chartFirst?: boolean
 }) {
   const sortedPrices = useMemo(() => [...prices].sort((a, b) => a.date.localeCompare(b.date)), [prices])
   const [fromDate, setFromDate] = useState('')
@@ -73,6 +75,33 @@ export default function MarketPriceChart({
     setToDate(latest.toISOString().slice(0, 10))
   }
 
+  const quoteSummary = (
+    <div className="grid gap-3 rounded-xl border border-slate-200 bg-white sm:grid-cols-3">
+      <div className="p-4">
+        <p className="text-xs font-medium text-slate-500">Producto de referencia</p>
+        <p className="mt-1 truncate font-semibold text-slate-900">{marketName || symbol}</p>
+        <p className="mt-1 text-xs text-slate-500">{symbol}{exchange ? ` · ${exchange}` : ''} · origen {sourceCurrency}</p>
+      </div>
+      <div className="border-t border-slate-100 p-4 sm:border-l sm:border-t-0 sm:border-slate-100">
+        <p className="text-xs font-medium text-slate-500">Último cierre · {latestDate ? formatDate(latestDate) : '—'}</p>
+        <p className="mt-1 text-lg font-bold tabular-nums text-slate-900">{latestClose === null ? '—' : formatCurrency(latestClose, currency)}</p>
+      </div>
+      <div className="border-t border-slate-100 p-4 sm:border-l sm:border-t-0 sm:border-slate-100">
+        <p className="text-xs font-medium text-slate-500">Variación diaria</p>
+        <p className={`mt-1 text-lg font-bold tabular-nums ${dailyChange === null ? 'text-slate-500' : dailyChange >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
+          {dailyChange === null ? '—' : `${dailyChange >= 0 ? '+' : ''}${formatCurrency(dailyChange, currency)}`}
+        </p>
+        <p className="mt-0.5 text-xs text-slate-500">{dailyChangePercent === null ? 'Sin cierre previo' : `${dailyChangePercent >= 0 ? '+' : ''}${dailyChangePercent.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}% respecto al cierre anterior`}</p>
+      </div>
+    </div>
+  )
+  const dateFields = (
+    <>
+      <CalendarField label="Desde" labelClassName="text-xs font-medium text-slate-600" value={fromDate} max={toDate || undefined} onChange={value => setFromDate(value)} className="mt-1 block rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm font-normal text-slate-700" />
+      <CalendarField label="Hasta" labelClassName="text-xs font-medium text-slate-600" value={toDate} min={fromDate || undefined} onChange={value => setToDate(value)} className="mt-1 block rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm font-normal text-slate-700" />
+    </>
+  )
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -83,28 +112,10 @@ export default function MarketPriceChart({
         </div>}
       </div>
 
-      <div className="grid gap-3 rounded-xl border border-slate-200 bg-white sm:grid-cols-3">
-        <div className="p-4">
-          <p className="text-xs font-medium text-slate-500">Producto de referencia</p>
-          <p className="mt-1 truncate font-semibold text-slate-900">{marketName || symbol}</p>
-          <p className="mt-1 text-xs text-slate-500">{symbol}{exchange ? ` · ${exchange}` : ''} · origen {sourceCurrency}</p>
-        </div>
-        <div className="border-t border-slate-100 p-4 sm:border-l sm:border-t-0 sm:border-slate-100">
-          <p className="text-xs font-medium text-slate-500">Último cierre · {latestDate ? formatDate(latestDate) : '—'}</p>
-          <p className="mt-1 text-lg font-bold tabular-nums text-slate-900">{latestClose === null ? '—' : formatCurrency(latestClose, currency)}</p>
-        </div>
-        <div className="border-t border-slate-100 p-4 sm:border-l sm:border-t-0 sm:border-slate-100">
-          <p className="text-xs font-medium text-slate-500">Variación diaria</p>
-          <p className={`mt-1 text-lg font-bold tabular-nums ${dailyChange === null ? 'text-slate-500' : dailyChange >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
-            {dailyChange === null ? '—' : `${dailyChange >= 0 ? '+' : ''}${formatCurrency(dailyChange, currency)}`}
-          </p>
-          <p className="mt-0.5 text-xs text-slate-500">{dailyChangePercent === null ? 'Sin cierre previo' : `${dailyChangePercent >= 0 ? '+' : ''}${dailyChangePercent.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}% respecto al cierre anterior`}</p>
-        </div>
-      </div>
+      {!chartFirst && quoteSummary}
 
       <div className="flex flex-wrap items-end gap-3 rounded-xl bg-slate-50 p-3">
-        <CalendarField label="Desde" labelClassName="text-xs font-medium text-slate-600" value={fromDate} max={toDate || undefined} onChange={value => setFromDate(value)} className="mt-1 block rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm font-normal text-slate-700" />
-        <CalendarField label="Hasta" labelClassName="text-xs font-medium text-slate-600" value={toDate} min={fromDate || undefined} onChange={value => setToDate(value)} className="mt-1 block rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm font-normal text-slate-700" />
+        {!chartFirst && dateFields}
         <div className="flex flex-wrap gap-1.5 pb-0.5">
           {([['1M', 1], ['3M', 3], ['6M', 6], ['1A', 12], ['3A', 36], ['Todo', null]] as const).map(([label, months]) => (
             <button key={label} type="button" onClick={() => selectPeriod(months)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition hover:border-emerald-300 hover:text-emerald-700">{label}</button>
@@ -132,6 +143,9 @@ export default function MarketPriceChart({
           </ResponsiveContainer>
         </MarketChartRange>
       )}
+
+      {chartFirst && <div className="flex flex-wrap gap-3">{dateFields}</div>}
+      {chartFirst && quoteSummary}
 
       <p className="text-xs leading-5 text-slate-500">
         {showTrades ? 'Los círculos marcan tus compras y ventas sobre el cierre de la referencia. Pasa el ratón para ver las operaciones de cada fecha. En días sin cotización se usa el cierre anterior disponible. El precio unitario original aparece en el detalle y no es directamente comparable si elegiste un producto distinto. También puedes elegir el intervalo con los campos de fecha.' : 'Producto en seguimiento: consultar esta curva no crea activos ni operaciones en tu cartera. Los precios son cierres diarios del proveedor, en la divisa indicada.'}

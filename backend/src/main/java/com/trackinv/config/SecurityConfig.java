@@ -48,6 +48,8 @@ public class SecurityConfig {
                 .requestMatchers("/api/auth/status", "/api/auth/csrf", "/api/auth/setup", "/api/auth/login", "/api/auth/register", "/api/auth/verify-email", "/api/auth/resend-verification", "/api/auth/mfa/challenge").permitAll()
                 .requestMatchers(HttpMethod.GET, WebAppController.ROUTES).permitAll()
                 .requestMatchers(HttpMethod.HEAD, WebAppController.ROUTES).permitAll()
+                .requestMatchers(HttpMethod.GET, WebAppController.ASSET_DETAIL_ROUTE).permitAll()
+                .requestMatchers(HttpMethod.HEAD, WebAppController.ASSET_DETAIL_ROUTE).permitAll()
                 .requestMatchers(HttpMethod.GET, "/index.html", "/assets/**", "/brand/**", "/favicon.ico", "/favicon.svg", "/api/health").permitAll()
                 .requestMatchers(HttpMethod.HEAD, "/index.html", "/assets/**", "/brand/**", "/favicon.ico", "/favicon.svg", "/api/health").permitAll()
                 .anyRequest().authenticated())

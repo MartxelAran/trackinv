@@ -25,5 +25,6 @@ export const accountPages = [
 ]
 
 export function sectionFor(pathname: string) {
-  return navigation.find(({ path, pages }) => path === pathname || pages.some(page => page.path === pathname))
+  const sectionPath = pathname.startsWith('/portfolio/') ? '/portfolio' : pathname
+  return navigation.find(({ path, pages }) => path === sectionPath || pages.some(page => page.path === sectionPath))
 }

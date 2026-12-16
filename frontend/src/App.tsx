@@ -42,7 +42,7 @@ function App() {
           <Route path="/register" element={<Navigate to="/dashboard" replace />} />
           <Route path="/security" element={<Security />} />
           <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/portfolio" element={<Portfolio />} />
+          <Route path="/portfolio/:assetId?" element={<Portfolio />} />
           <Route path="/transactions" element={<Transactions />} />
           <Route path="/analysis" element={<Analysis />} />
           <Route path="/evolution" element={<Evolution />} />

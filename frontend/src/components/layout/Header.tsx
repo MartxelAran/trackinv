@@ -21,7 +21,7 @@ export default function Header({ onOpenTour }: { onOpenTour: () => void }) {
       {!!section?.pages.length && (
         <nav aria-label={`Vistas de ${section.label}`} data-tour-target="section-views" className="flex flex-wrap gap-x-4 border-t border-slate-100 px-4 sm:gap-x-6 sm:px-6 xl:px-9">
           {section.pages.map(({ label, path }) => (
-            <NavLink key={path} to={path} end className={({ isActive }) => `inline-flex min-h-11 items-center border-b-2 px-1 text-sm font-medium hover:text-emerald-700 ${isActive ? 'border-emerald-600 text-emerald-700' : 'border-transparent text-slate-600'}`}>
+            <NavLink key={path} to={path} end={path !== '/portfolio'} className={({ isActive }) => `inline-flex min-h-11 items-center border-b-2 px-1 text-sm font-medium hover:text-emerald-700 ${isActive ? 'border-emerald-600 text-emerald-700' : 'border-transparent text-slate-600'}`}>
               {label}
             </NavLink>
           ))}
