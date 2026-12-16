@@ -2,6 +2,7 @@ package com.trackinv.repository;
 
 import com.trackinv.model.ContributionCompletion;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import java.time.LocalDate;
 import java.util.List;
@@ -14,4 +15,11 @@ public interface ContributionCompletionRepository extends JpaRepository<Contribu
     Optional<ContributionCompletion> findByPlanIdAndMonth(Long planId, LocalDate month);
     boolean existsByTransactionId(Long transactionId);
     void deleteByTransactionId(Long transactionId);
+
+    @Modifying
+    @Query("""
+            delete from ContributionCompletion completion
+            where completion.plan.id in (select plan.id from RecurringContribution plan where plan.portfolio.id = :portfolioId)
+            """)
+    void deleteForPortfolio(Long portfolioId);
 }

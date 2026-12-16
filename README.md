@@ -402,6 +402,8 @@ Las pruebas de servicio y de los endpoints de operaciones se pueden ejecutar sin
 
 Cada usuario puede tener varias carteras privadas con un nombre y una descripción del objetivo, como «Largo plazo», «Corto plazo» o «Para mi hijo». El mismo instrumento y plataforma pueden existir como activos independientes en varias carteras. Después de configurar el primer propietario, el acceso ofrece **Crear cuenta** en `/register`.
 
+En el selector del encabezado, abre **Editar cartera → Eliminar cartera** y revisa el nombre antes de confirmar. Se eliminan en una única transacción los activos, operaciones, objetivos, planes de aportación y seguimiento de esa cartera. Las demás carteras y la caché compartida de precios se conservan. Se selecciona la primera cartera disponible. Si era la última, puedes crear otra desde **Nueva cartera**. Las copias JSON descargadas pueden recuperarse de nuevo. La API usa `DELETE /api/portfolios/{id}` y exige sesión, propiedad de la cartera y CSRF.
+
 Para configurar una instalación existente:
 
 1. Guarda una clave aleatoria de al menos 24 caracteres en `TRACKINV_SETUP_TOKEN` dentro de `backend/.env`. No utilices el valor de ejemplo. Si ya hay una clave válida en ese archivo, consérvala.

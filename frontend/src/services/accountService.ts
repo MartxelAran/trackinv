@@ -7,6 +7,7 @@ export async function listPortfolios() { return (await apiClient.get<Portfolio[]
 export async function savePortfolio(input: PortfolioInput, id?: number) {
   return (id ? await apiClient.put<Portfolio>(`/portfolios/${id}`, input) : await apiClient.post<Portfolio>('/portfolios', input)).data
 }
+export async function deletePortfolio(id: number) { await apiClient.delete(`/portfolios/${id}`) }
 export function selectApiPortfolio(id: number | null) {
   if (id === null) delete apiClient.defaults.headers.common['X-Portfolio-Id']
   else apiClient.defaults.headers.common['X-Portfolio-Id'] = String(id)

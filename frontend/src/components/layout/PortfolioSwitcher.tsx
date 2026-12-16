@@ -1,16 +1,21 @@
 import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { FolderPlus, LoaderCircle, Pencil, X } from 'lucide-react'
+import { FolderPlus, LoaderCircle, Pencil, Trash2, X } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import { useWorkspace } from '../../contexts/WorkspaceContext'
 import { getImportErrorMessage } from '../../services/importService'
+import type { Portfolio } from '../../types/workspace'
+import PortfolioDeleteDialog from './PortfolioDeleteDialog'
 
 export default function PortfolioSwitcher() {
-  const { activePortfolio, portfolios, selectPortfolio, savePortfolio } = useWorkspace()
+  const { activePortfolio, portfolios, selectPortfolio, savePortfolio, deletePortfolio } = useWorkspace()
+  const navigate = useNavigate()
   const [mode, setMode] = useState<'CREATE' | 'EDIT' | null>(null)
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [portfolioToDelete, setPortfolioToDelete] = useState<Portfolio | null>(null)
   const pending = useRef(false)
 
   function open(edit: boolean) {
@@ -29,6 +34,17 @@ export default function PortfolioSwitcher() {
       setMode(null)
     } catch (requestError) { setError(getImportErrorMessage(requestError)) }
     finally { pending.current = false; setBusy(false) }
+  }
+
+  async function removePortfolio(id: number) {
+    await deletePortfolio(id)
+    setPortfolioToDelete(null)
+    setMode(null)
+    void navigate('/dashboard', { replace: true })
+    requestAnimationFrame(() => {
+      window.scrollTo({ left: 0, top: 0, behavior: 'instant' })
+      document.getElementById('workspace-content')?.focus({ preventScroll: true })
+    })
   }
 
   return <section className="relative w-full lg:w-[430px]" aria-label="Selección de cartera">
@@ -52,7 +68,18 @@ export default function PortfolioSwitcher() {
         <p className="text-xs leading-5 text-slate-500">{mode === 'CREATE' ? 'La nueva cartera comienza vacía. Sus activos, operaciones e importaciones se guardarán por separado.' : 'Cambiar el nombre o el objetivo conserva todos los activos y operaciones.'}</p>
         {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-xs text-red-800">{error}</p>}
         <div className="flex justify-end gap-2"><button type="button" onClick={() => setMode(null)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium text-slate-600">Cancelar</button><button type="submit" className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white">{busy && <LoaderCircle size={15} className="animate-spin" />}{busy ? 'Guardando…' : mode === 'EDIT' ? 'Guardar cambios' : 'Crear y abrir cartera'}</button></div>
+        {mode === 'EDIT' && activePortfolio && (
+          <div className="border-t border-slate-200 pt-2">
+            <button type="button" aria-haspopup="dialog" onClick={() => setPortfolioToDelete(activePortfolio)}
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-xs font-medium text-red-700 hover:bg-red-50">
+              <Trash2 size={15} aria-hidden="true" /> Eliminar cartera
+            </button>
+          </div>
+        )}
       </fieldset>
     </form>}
+    {portfolioToDelete && (
+      <PortfolioDeleteDialog portfolio={portfolioToDelete} onCancel={() => setPortfolioToDelete(null)} onDelete={removePortfolio} />
+    )}
   </section>
 }

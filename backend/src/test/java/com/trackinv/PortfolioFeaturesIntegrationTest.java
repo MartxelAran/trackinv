@@ -31,6 +31,7 @@ class PortfolioFeaturesIntegrationTest {
     @Autowired WatchlistItemRepository watches;
     @Autowired RecurringContributionRepository plans;
     @Autowired ContributionCompletionRepository completions;
+    @Autowired BackupRestoreReceiptRepository receipts;
     AppUser alice,bob; Portfolio portfolio,foreign; Asset asset; InvestmentTransaction buy;
     @BeforeEach void setup() {
         alice=createUser(); bob=createUser(); portfolio=portfolio(alice); foreign=portfolio(bob);
@@ -67,6 +68,67 @@ class PortfolioFeaturesIntegrationTest {
         mvc.perform(multipart("/api/portfolio/backup/preview").file(file(mapper.writeValueAsBytes(node))).with(user(alice.getEmail())).with(csrf())).andExpect(status().isBadRequest());
         assertThat(portfolios.findByOwnerIdOrderByCreatedAtAscIdAsc(alice.getId())).hasSize(before);
     }
+
+    @Test
+    void deletingARestoredPortfolioRemovesItsDataAndAllowsRestoringTheSameBackupAgain() throws Exception {
+        byte[] backup = export();
+        String digest = preview(backup);
+        var restored = mapper.readTree(mvc.perform(multipart("/api/portfolio/backup/restore")
+                        .file(file(backup)).param("digest", digest).with(user(alice.getEmail())).with(csrf()))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray());
+        long restoredId = restored.path("portfolioId").asLong();
+
+        assertThat(assets.findAllByPortfolioId(restoredId)).hasSize(1);
+        assertThat(trades.findAllWithAssetByPortfolioId(restoredId)).hasSize(1);
+        assertThat(plans.findByPortfolioIdOrderByIdAsc(restoredId)).hasSize(1);
+        assertThat(completions.findByPlanPortfolioId(restoredId)).hasSize(1);
+        assertThat(watches.findByPortfolioIdOrderByCreatedAtDescIdDesc(restoredId)).hasSize(1);
+        assertThat(receipts.findByOwnerIdAndDigest(alice.getId(), digest)).isPresent();
+
+        mvc.perform(delete("/api/portfolios/" + restoredId).with(user(alice.getEmail())).with(csrf()))
+                .andExpect(status().isNoContent());
+        assertThat(portfolios.findById(restoredId)).isEmpty();
+        assertThat(assets.findAllByPortfolioId(restoredId)).isEmpty();
+        assertThat(trades.findAllWithAssetByPortfolioId(restoredId)).isEmpty();
+        assertThat(plans.findByPortfolioIdOrderByIdAsc(restoredId)).isEmpty();
+        assertThat(completions.findByPlanPortfolioId(restoredId)).isEmpty();
+        assertThat(watches.findByPortfolioIdOrderByCreatedAtDescIdDesc(restoredId)).isEmpty();
+        assertThat(receipts.findByOwnerIdAndDigest(alice.getId(), digest)).isEmpty();
+        assertThat(trades.findAllWithAssetByPortfolioId(portfolio.getId())).hasSize(1);
+        assertThat(completions.findByPlanPortfolioId(portfolio.getId())).hasSize(1);
+        assertThat(watches.findByPortfolioIdOrderByCreatedAtDescIdDesc(portfolio.getId())).hasSize(1);
+
+        mvc.perform(multipart("/api/portfolio/backup/restore").file(file(backup)).param("digest", digest)
+                        .with(user(alice.getEmail())).with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.alreadyRestored").value(false));
+    }
+
+    @Test
+    void deletingTheLastPortfolioRequiresOwnershipAndCsrfAndAllowsCreatingAnother() throws Exception {
+        long id = portfolio.getId();
+        String endpoint = "/api/portfolios/" + id;
+        mvc.perform(delete(endpoint).with(csrf())).andExpect(status().isUnauthorized());
+        mvc.perform(delete(endpoint).with(user(alice.getEmail()))).andExpect(status().isForbidden());
+        mvc.perform(delete(endpoint).with(user(bob.getEmail())).with(csrf())
+                        .header("X-Portfolio-Id", id)).andExpect(status().isNotFound());
+        assertThat(trades.findAllWithAssetByPortfolioId(id)).hasSize(1);
+
+        mvc.perform(delete(endpoint).with(user(alice.getEmail())).with(csrf())).andExpect(status().isNoContent());
+        mvc.perform(delete(endpoint).with(user(alice.getEmail())).with(csrf())).andExpect(status().isNotFound());
+        mvc.perform(get("/api/portfolios").with(user(alice.getEmail())))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get("/api/assets").with(user(alice.getEmail())).header("X-Portfolio-Id", id))
+                .andExpect(status().isNotFound());
+        assertThat(portfolios.findById(foreign.getId())).isPresent();
+
+        mvc.perform(post("/api/portfolios").with(user(alice.getEmail())).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.createObjectNode().put("name", "Nueva cartera").toString()))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.name").value("Nueva cartera"));
+    }
+
     @Test void authenticationOwnershipAndCsrfProtectEveryNewResource() throws Exception {
         for(String path:List.of("/api/portfolio/evolution","/api/portfolio/backup","/api/watchlist")) {
             mvc.perform(get(path)).andExpect(status().isUnauthorized());

@@ -6,8 +6,12 @@ import { getImportErrorMessage } from '../services/importService'
 import type { AccountStatus, Portfolio, PortfolioInput, SetupInput, User, RegistrationInput } from '../types/workspace'
 import { WorkspaceContext } from './WorkspaceContext'
 
-function remember(userId: number, portfolioId: number) {
-  try { localStorage.setItem(`trackinv:portfolio:${userId}`, String(portfolioId)) } catch { /* Storage is optional. */ }
+function remember(userId: number, portfolioId: number | null) {
+  const key = `trackinv:portfolio:${userId}`
+  try {
+    if (portfolioId === null) localStorage.removeItem(key)
+    else localStorage.setItem(key, String(portfolioId))
+  } catch { /* Storage is optional. */ }
 }
 
 export default function WorkspaceProvider({ children }: { children: ReactNode }) {
@@ -74,6 +78,17 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
     setActiveId(saved.id)
   }
 
+  async function deletePortfolio(id: number) {
+    await account.deletePortfolio(id)
+    setPortfolios(current => current.filter(item => item.id !== id))
+    if (activeId === id) {
+      const nextId = portfolios.find(item => item.id !== id)?.id ?? null
+      account.selectApiPortfolio(nextId)
+      if (user) remember(user.id, nextId)
+      setActiveId(nextId)
+    }
+  }
+
   async function signIn(email: string, password: string) {
     if (!await account.login(email, password)) return false
     await load()
@@ -97,7 +112,7 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
 
   return <WorkspaceContext.Provider value={{ user, status, loading, error, authNotice, portfolios,
     activePortfolio: portfolios.find((item) => item.id === activeId) ?? null,
-    selectPortfolio, savePortfolio, refreshPortfolios, signIn, setup, signOut,
+    selectPortfolio, savePortfolio, deletePortfolio, refreshPortfolios, signIn, setup, signOut,
     completeMfa: async (code: string) => { await account.completeMfa(code); await load() },
     register: (input: RegistrationInput) => account.registerAccount(input),
     retry: () => { setError(null); setLoading(true); void load() },

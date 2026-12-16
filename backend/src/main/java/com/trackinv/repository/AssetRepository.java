@@ -20,4 +20,8 @@ public interface AssetRepository extends JpaRepository<Asset, Long> {
     @Modifying
     @Query("update Asset asset set asset.portfolio = :portfolio where asset.portfolio is null")
     int assignLegacyAssets(Portfolio portfolio);
+
+    @Modifying
+    @Query("delete from Asset asset where asset.portfolio.id = :portfolioId")
+    void deleteForPortfolio(Long portfolioId);
 }
