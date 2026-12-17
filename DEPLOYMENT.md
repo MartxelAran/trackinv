@@ -91,6 +91,8 @@ Para actualizar una base que ya tenía cuentas antes de incorporar los límites 
 
 Para incorporar el correo verificado y el segundo factor aplica también [infrastructure/migrations/007_email_verification_mfa.sql](infrastructure/migrations/007_email_verification_mfa.sql) antes del despliegue. Las cuentas existentes siguen pudiendo acceder; las siguientes altas públicas requieren confirmación por correo. Una base nueva con el esquema actual ya incluye estos campos.
 
+Para actualizar una base existente con aportaciones recurrentes, ejecuta [infrastructure/migrations/008_contribution_asset.sql](infrastructure/migrations/008_contribution_asset.sql) en el SQL Editor de la misma rama y base de Neon que usa Render. La migración añade `recurring_contributions.asset_id` como vínculo opcional y conserva las aportaciones existentes. Después, vuelve a desplegar y comprueba `/api/health`. Las bases nuevas creadas con el esquema actual ya incluyen la columna.
+
 Render Free puede suspender el proceso tras un periodo sin visitas. La siguiente entrada tardará más y es posible que tengas que iniciar sesión de nuevo porque las sesiones están en memoria. Las inversiones permanecen en Neon. El sistema de archivos del servicio es efímero; las copias descargadas deben guardarse en tu ordenador u otro almacenamiento duradero.
 
 Los límites gratuitos de cómputo, almacenamiento y tráfico siguen aplicando. Este montaje está orientado a probar la aplicación y al uso personal con esas limitaciones. Para disponibilidad constante se puede cambiar el plan de cómputo conservando la misma base y el mismo empaquetado. Mantén copias fuera de la aplicación y consulta los límites vigentes antes de elegir o cambiar un plan.
