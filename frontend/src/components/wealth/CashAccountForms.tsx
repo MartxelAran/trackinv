@@ -6,7 +6,7 @@ import { localToday } from '../../utils/dates'
 import { wealthDate, wealthMoney } from '../../utils/wealthFormat'
 import type { AccountKind, CashAccount } from '../../types/wealth'
 
-const field = 'mt-1 block w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900'
+const field = 'wealth-field mt-1 block w-full min-w-0 rounded-lg border bg-white px-3 py-2 text-sm text-slate-900'
 const label = 'text-xs font-medium text-slate-700'
 const amountPattern = '[0-9]{1,12}([.,][0-9]{1,4})?'
 

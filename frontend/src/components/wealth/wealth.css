@@ -1,0 +1,68 @@
+.wealth-page {
+  --wealth-cash: #0369a1;
+  --wealth-investments: #6d28d9;
+  --wealth-hero: #143b30;
+  --wealth-hero-muted: #d7eee6;
+  --wealth-hero-warning: #f9dfa4;
+  --wealth-control-border: #798c82;
+  --wealth-action: #12654d;
+  --wealth-action-hover: #14513f;
+}
+
+html[data-theme="dark"] .wealth-page {
+  --wealth-cash: #86d4ff;
+  --wealth-investments: #d0b3ff;
+  --wealth-hero: #23332f;
+  --wealth-hero-muted: #c9e6db;
+  --wealth-control-border: #767f8b;
+  --wealth-action: #167657;
+  --wealth-action-hover: #12654d;
+}
+
+.wealth-hero {
+  background-color: var(--wealth-hero);
+  color: #fff;
+}
+
+.wealth-hero-muted { color: var(--wealth-hero-muted); }
+.wealth-hero-warning { color: var(--wealth-hero-warning); }
+
+.wealth-cash { --wealth-series-color: var(--wealth-cash); }
+.wealth-investments { --wealth-series-color: var(--wealth-investments); }
+.wealth-total { --wealth-series-color: var(--chart-accent); }
+
+.wealth-segment { background-color: var(--wealth-series-color); }
+
+.wealth-breakdown {
+  border: 1px solid color-mix(in srgb, var(--wealth-series-color) 45%, var(--app-surface));
+  background-color: color-mix(in srgb, var(--wealth-series-color) 8%, var(--app-surface));
+  color: var(--wealth-series-color);
+}
+
+.wealth-breakdown:is(:hover, [aria-expanded="true"]) {
+  background-color: color-mix(in srgb, var(--wealth-series-color) 15%, var(--app-surface));
+}
+
+.wealth-legend { color: var(--wealth-series-color); }
+.wealth-legend::before {
+  content: "";
+  width: 1rem;
+  border-top: 2px solid currentColor;
+}
+.wealth-legend.wealth-cash::before { border-top-style: dashed; }
+.wealth-legend.wealth-investments::before { border-top-style: dotted; }
+
+.wealth-page :is(.wealth-field, .secondary-action) { border-color: var(--wealth-control-border); }
+.wealth-page .secondary-action:hover { background-color: var(--color-slate-50); }
+.wealth-page .primary-action { background-color: var(--wealth-action); }
+.wealth-page .primary-action:hover:not(:disabled) { background-color: var(--wealth-action-hover); }
+.wealth-page .calendar-picker button[aria-pressed="true"] { background-color: var(--wealth-action); }
+.wealth-page .calendar-picker button[aria-pressed="true"]:hover:not(:disabled) { background-color: var(--wealth-action-hover); }
+
+.wealth-page :is(button, a, input, select, summary):focus-visible {
+  outline: 2px solid var(--chart-accent);
+  outline-offset: 3px;
+}
+
+.wealth-hero .wealth-field:focus-visible { outline-color: var(--wealth-hero-muted); }
+.wealth-page input[type="checkbox"] { accent-color: var(--wealth-action); }

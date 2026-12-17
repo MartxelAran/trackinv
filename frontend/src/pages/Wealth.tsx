@@ -6,6 +6,7 @@ import { getWealth } from '../services/wealthService'
 import { getImportErrorMessage } from '../services/importService'
 import type { CurrencyWealth, WealthOverview } from '../types/wealth'
 import { wealthDate, wealthMoney } from '../utils/wealthFormat'
+import '../components/wealth/wealth.css'
 
 export default function Wealth() {
   const [overview, setOverview] = useState<WealthOverview>()
@@ -25,7 +26,7 @@ export default function Wealth() {
 
   const selected = overview?.currencies.find(row => row.currency === currency) ?? overview?.currencies[0]
 
-  return <main className="page-shell">
+  return <main className="page-shell wealth-page">
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">Patrimonio financiero</h1>
@@ -63,25 +64,25 @@ function WealthSummary({ data, currencies, onCurrency }: { data: CurrencyWealth;
   const money = (value: number) => wealthMoney(value, currency)
 
   return <section aria-label="Patrimonio registrado" className="surface overflow-hidden">
-    <div className="bg-emerald-950 p-5 text-white sm:p-7">
+    <div className="wealth-hero p-5 sm:p-7">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h2 className="text-sm font-medium text-emerald-100">{partial ? 'Patrimonio parcial' : 'Patrimonio registrado'}</h2>
+          <h2 className="wealth-hero-muted text-sm font-medium">{partial ? 'Patrimonio parcial' : 'Patrimonio registrado'}</h2>
           <p className="mt-2 break-words text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl">
             {partial && data.knownTotal === 0 && !data.institutions.length ? 'Pendiente de valoración' : money(data.knownTotal)}
           </p>
         </div>
-        {currencies.length > 1 && <label className="grid gap-1 text-xs text-emerald-100">Divisa
-          <select className="rounded-lg bg-white px-2 py-2 text-sm font-medium text-slate-900" value={currency}
+        {currencies.length > 1 && <label className="wealth-hero-muted grid gap-1 text-xs">Divisa
+          <select className="wealth-field rounded-lg border bg-white px-2 py-2 text-sm font-medium text-slate-900" value={currency}
             onChange={event => onCurrency(event.target.value)}>{currencies.map(code => <option key={code}>{code}</option>)}</select>
         </label>}
       </div>
-      <p className="mt-3 text-xs leading-5 text-emerald-100">
+      <p className="wealth-hero-muted mt-3 text-xs leading-5">
         {latest && <>A {wealthDate(latest.date)}</>}
         {latest?.oldestBalanceDate && <> · Saldo más antiguo del cálculo: {wealthDate(latest.oldestBalanceDate)}</>}
         {currencies.length > 1 && <> · Importes por divisa</>}
       </p>
-      {partial && <p className="mt-2 text-sm text-amber-200">
+      {partial && <p className="wealth-hero-warning mt-2 text-sm">
         {data.unvaluedPositions === 1 ? 'Falta valorar 1 posición' : `Faltan por valorar ${data.unvaluedPositions} posiciones`}.
         {' '}La cifra recoge los saldos y las posiciones con datos disponibles.
       </p>}
@@ -90,19 +91,19 @@ function WealthSummary({ data, currencies, onCurrency }: { data: CurrencyWealth;
     <div className="space-y-4 p-4 sm:p-5">
       {data.knownTotal > 0 && <div className="flex h-3 overflow-hidden rounded-full bg-slate-100"
         aria-label="Distribución entre cuentas e inversiones">
-        <div className="bg-sky-600" style={{ width: `${data.cashPercent}%` }} />
-        <div className="flex-1 bg-violet-600" />
+        <div className="wealth-segment wealth-cash" style={{ width: `${data.cashPercent}%` }} />
+        <div className="wealth-segment wealth-investments flex-1" />
       </div>}
       <div className="grid gap-2 sm:grid-cols-2">
-        <button type="button" className="rounded-xl bg-sky-50 px-3 py-3 text-left hover:bg-sky-100"
+        <button type="button" className="wealth-breakdown wealth-cash rounded-xl px-3 py-3 text-left"
           aria-expanded={expanded === 'cash'} aria-controls="wealth-cash" onClick={() => setExpanded(current => current === 'cash' ? null : 'cash')}>
-          <span className="flex items-center justify-between gap-2 text-xs font-semibold text-sky-800">Cuentas y efectivo <ChevronDown size={16} aria-hidden="true" /></span>
+          <span className="flex items-center justify-between gap-2 text-xs font-semibold">Cuentas y efectivo <ChevronDown size={16} aria-hidden="true" /></span>
           <span className="mt-1 block break-words text-base font-semibold tabular-nums text-slate-900">{data.institutions.length ? money(data.cash) : 'Sin cuentas'}</span>
         </button>
-        <button type="button" className="rounded-xl bg-violet-50 px-3 py-3 text-left hover:bg-violet-100"
+        <button type="button" className="wealth-breakdown wealth-investments rounded-xl px-3 py-3 text-left"
           aria-expanded={expanded === 'investments'} aria-controls="wealth-investments"
           onClick={() => setExpanded(current => current === 'investments' ? null : 'investments')}>
-          <span className="flex items-center justify-between gap-2 text-xs font-semibold text-violet-800">Inversiones estimadas <ChevronDown size={16} aria-hidden="true" /></span>
+          <span className="flex items-center justify-between gap-2 text-xs font-semibold">Inversiones estimadas <ChevronDown size={16} aria-hidden="true" /></span>
           <span className="mt-1 block break-words text-base font-semibold tabular-nums text-slate-900">{data.portfolios.length
             ? partial && data.investments === 0 ? 'Pendiente de valoración' : money(data.investments)
             : 'Sin inversiones'}</span>

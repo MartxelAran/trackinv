@@ -5,6 +5,7 @@ import { getCashAccounts } from '../services/wealthService'
 import { getImportErrorMessage } from '../services/importService'
 import { wealthDate, wealthMoney } from '../utils/wealthFormat'
 import type { CashAccount } from '../types/wealth'
+import '../components/wealth/wealth.css'
 
 export default function CashAccounts() {
   const [accounts, setAccounts] = useState<CashAccount[]>([])
@@ -53,7 +54,7 @@ export default function CashAccounts() {
     else groups.set(key, [account])
   }
 
-  return <main className="page-shell">
+  return <main className="page-shell wealth-page">
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">Cuentas</h1>
@@ -98,7 +99,7 @@ export default function CashAccounts() {
 function AccountRow({ account }: { account: CashAccount }) {
   const latest = account.history[0]
   return <details className="py-3">
-    <summary className="cursor-pointer rounded text-sm text-slate-700 focus-visible:outline-2 focus-visible:outline-emerald-600">
+    <summary className="cursor-pointer rounded text-sm text-slate-700">
       <span className="ml-1 inline-flex w-[calc(100%-1.5rem)] min-w-0 flex-wrap items-baseline justify-between gap-x-4 gap-y-1 align-middle">
         <span className="min-w-0 break-words font-medium text-slate-900">{account.name} <span className="text-xs text-slate-500">{account.currency}</span></span>
         <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
