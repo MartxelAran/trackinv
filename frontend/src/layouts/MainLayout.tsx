@@ -7,12 +7,14 @@ import { Suspense, useCallback, useState } from 'react'
 import MobileNavigation, { MobileMenu } from '../components/layout/MobileNavigation'
 import WorkspaceTour from '../components/layout/WorkspaceTour'
 import type { TourOrigin } from '../components/layout/WorkspaceTour'
+import { sectionFor, wealthSection } from '../components/layout/navigation'
 
 export default function MainLayout() {
   const { activePortfolio, user } = useWorkspace()
   const location = useLocation()
   const navigate = useNavigate()
   const isDashboard = location.pathname === '/dashboard'
+  const isWealth = sectionFor(location.pathname) === wealthSection
   const tourKey = `trackinv:workspace-tour:${user?.id}`
   const [tourOpen, setTourOpen] = useState(() => {
     try { return localStorage.getItem(tourKey) !== 'true' } catch { return true }
@@ -44,7 +46,7 @@ export default function MainLayout() {
 
       <div className="workspace-main min-w-0 flex-1">
         <Header onOpenTour={() => setTourOpen(true)} />
-        <div id="workspace-content" className="workspace-content" tabIndex={-1}>{activePortfolio ? <div className="workspace-page" key={activePortfolio.id}><Suspense fallback={<div className="page-shell" role="status"><p className="text-sm text-slate-500">Cargando página…</p><div aria-hidden="true" className="surface h-64 animate-pulse" /></div>}><Outlet /></Suspense></div> : <p className="p-8 text-sm text-slate-500">Crea una cartera para empezar a registrar tus inversiones.</p>}</div>
+        <div id="workspace-content" className="workspace-content" tabIndex={-1}>{activePortfolio || isWealth ? <div className="workspace-page" key={isWealth ? 'wealth' : activePortfolio?.id}><Suspense fallback={<div className="page-shell" role="status"><p className="text-sm text-slate-500">Cargando página…</p><div aria-hidden="true" className="surface h-64 animate-pulse" /></div>}><Outlet /></Suspense></div> : <p className="p-8 text-sm text-slate-500">Crea una cartera para empezar a registrar tus inversiones.</p>}</div>
         <MobileNavigation open={menuOpen} onOpen={() => setMenuOpen(true)} />
         {menuOpen && <MobileMenu onClose={closeMenu} />}
       </div>

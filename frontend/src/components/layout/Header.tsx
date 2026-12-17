@@ -3,7 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom'
 import { useWorkspace } from '../../contexts/WorkspaceContext'
 import ContributionReminder from './ContributionReminder'
 import PortfolioSwitcher from './PortfolioSwitcher'
-import { accountPages, addOperation, sectionFor } from './navigation'
+import { accountPages, addOperation, sectionFor, wealthSection } from './navigation'
 
 export default function Header({ onOpenTour }: { onOpenTour: () => void }) {
   const { activePortfolio } = useWorkspace()
@@ -20,9 +20,9 @@ export default function Header({ onOpenTour }: { onOpenTour: () => void }) {
           <button type="button" onClick={onOpenTour} aria-label="Abrir guía de Trackinv" aria-haspopup="dialog" title="Guía de Trackinv" className="flex size-11 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-50 hover:text-emerald-700">
             <CircleHelp size={20} aria-hidden="true" />
           </button>
-          {activePortfolio && <ContributionReminder key={activePortfolio.id} />}
+          {activePortfolio && section !== wealthSection && <ContributionReminder key={activePortfolio.id} />}
         </div>
-        <div data-tour-target="portfolio-switcher" className="col-span-2 min-w-0 lg:col-span-1"><PortfolioSwitcher /></div>
+        {section !== wealthSection && <div data-tour-target="portfolio-switcher" className="col-span-2 min-w-0 lg:col-span-1"><PortfolioSwitcher /></div>}
       </div>
       {!!section?.pages.length && (
         <nav aria-label={`Vistas de ${section.label}`} data-tour-target="section-views" className="flex flex-wrap gap-x-4 border-t border-slate-100 px-4 sm:gap-x-6 sm:px-6 xl:px-9">

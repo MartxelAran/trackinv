@@ -25,19 +25,47 @@ public class PortfolioEvolutionService {
     }
     @Transactional(readOnly=true, isolation=org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
     public PortfolioEvolutionResponse evolution(LocalDate requestedFrom, LocalDate requestedTo) {
-        Long id=context.id(); LocalDate today=LocalDate.now();
+        return evolution(context.id(), requestedFrom, requestedTo, false);
+    }
+
+    PortfolioEvolutionResponse wealthEvolution(Portfolio portfolio, LocalDate from, LocalDate to) {
+        return evolution(portfolio.getId(), from, to, true);
+    }
+
+    private PortfolioEvolutionResponse evolution(Long id, LocalDate requestedFrom, LocalDate requestedTo, boolean includePartialValues) {
+        LocalDate today=LocalDate.now();
         var all=transactions.findAllWithAssetByPortfolioId(id).stream().sorted(Comparator.comparing(InvestmentTransaction::getDate).thenComparing(InvestmentTransaction::getTime).thenComparing(InvestmentTransaction::getId)).toList();
-        LocalDate from=requestedFrom!=null?requestedFrom:all.stream().map(InvestmentTransaction::getDate).filter(d->!d.isAfter(today)).min(Comparator.naturalOrder()).orElse(today);
+        LocalDate firstTrade=all.stream()
+                .filter(t -> !includePartialValues || t.getType() == TransactionType.BUY || t.getType() == TransactionType.SELL)
+                .map(InvestmentTransaction::getDate).filter(d->!d.isAfter(today)).findFirst().orElse(today);
+        LocalDate from=requestedFrom==null || (includePartialValues && requestedFrom.isBefore(firstTrade)) ? firstTrade : requestedFrom;
         LocalDate to=requestedTo!=null?requestedTo:today;
         if(from.isAfter(to)||to.isAfter(today)||ChronoUnit.DAYS.between(from,to)>36600) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Selecciona un intervalo válido, sin fechas futuras y de hasta 100 años.");
         Set<String> warnings=new LinkedHashSet<>();
-        warnings.add("Valor estimado por la evolución de las referencias de mercado desde cada compra, con lotes FIFO. No es el valor liquidativo oficial ni una rentabilidad porcentual.");
-        warnings.add("Capital neto = compras menos ventas. El valor estimado excluye efectivo, dividendos cobrados y ventas retiradas; su diferencia no equivale por sí sola a una ganancia.");
-        warnings.add("Se utilizan únicamente precios guardados, sin consumir consultas del proveedor. Los huecos indican cantidades o precios insuficientes (máximo siete días desde el cierre disponible). Actualiza las referencias desde Cotizaciones.");
+        if (includePartialValues) {
+            warnings.add("El valor de las inversiones se estima a partir de las referencias guardadas y del coste de los lotes que conservas.");
+            warnings.add("La valoración usa cierres de hasta siete días de antigüedad. Actualiza las referencias desde Cotizaciones.");
+            warnings.add("Los dividendos y las ventas cuentan como efectivo cuando los incluyes en el saldo de una cuenta.");
+        } else {
+            warnings.add("Valor estimado por la evolución de las referencias de mercado desde cada compra, con lotes FIFO. No es el valor liquidativo oficial ni una rentabilidad porcentual.");
+            warnings.add("Capital neto = compras menos ventas. El valor estimado excluye efectivo, dividendos cobrados y ventas retiradas; su diferencia no equivale por sí sola a una ganancia.");
+            warnings.add("Se utilizan únicamente precios guardados, sin consumir consultas del proveedor. Los huecos indican cantidades o precios insuficientes (máximo siete días desde el cierre disponible). Actualiza las referencias desde Cotizaciones.");
+        }
         if(all.stream().anyMatch(t->t.getDate().isAfter(today))) warnings.add("Las operaciones futuras se excluyen hasta su fecha.");
         Map<String,List<State>> groups=new TreeMap<>(); Map<Long,State> states=new HashMap<>();
         Map<String,List<MarketDailyPrice>> cache=new HashMap<>();
+        Map<Long, LocalDate> tradedAssets = new HashMap<>();
+        Map<String, LocalDate> firstDateByCurrency = new HashMap<>();
+        if (includePartialValues) {
+            all.stream().filter(t -> !t.getDate().isAfter(to) && (t.getType() == TransactionType.BUY || t.getType() == TransactionType.SELL))
+                    .forEach(t -> tradedAssets.putIfAbsent(t.getAsset().getId(), t.getDate()));
+        }
         for(var asset:assets.findAllByPortfolioId(id)) {
+            if (includePartialValues) {
+                LocalDate first = tradedAssets.get(asset.getId());
+                if (first == null) continue;
+                firstDateByCurrency.merge(asset.getCurrency(), first, (left, right) -> left.isBefore(right) ? left : right);
+            }
             State state=new State(asset,reference(asset,cache,warnings)); states.put(asset.getId(),state);
             groups.computeIfAbsent(asset.getCurrency(),ignored->new ArrayList<>()).add(state);
         }
@@ -49,14 +77,17 @@ public class PortfolioEvolutionService {
                 var trade=all.get(next++); var state=states.get(trade.getAsset().getId()); if(state!=null) state.apply(trade);
             }
             for(var entry:groups.entrySet()) {
+                if (includePartialValues && date.isBefore(firstDateByCurrency.get(entry.getKey()))) continue;
                 BigDecimal net=ZERO,value=ZERO,dividends=ZERO,fees=ZERO; int missing=0; boolean estimated=false,complete=true;
                 for(State state:entry.getValue()) {
                     net=net.add(state.net); dividends=dividends.add(state.dividends); fees=fees.add(state.fees);
                     estimated|=state.estimated; complete&=state.complete;
                     BigDecimal valued=state.value(date); if(valued==null) missing++; else value=value.add(valued);
                 }
-                BigDecimal rounded=missing==0?value.setScale(2,RoundingMode.HALF_UP):null;
-                result.get(entry.getKey()).add(new PortfolioEvolutionResponse.Point(date,net,rounded,rounded==null?null:rounded.subtract(net).add(dividends).subtract(fees),dividends,fees,missing,estimated,complete));
+                BigDecimal marketValue = value;
+                if (!includePartialValues) marketValue = missing == 0 ? value.setScale(2,RoundingMode.HALF_UP) : null;
+                BigDecimal gainLoss = missing == 0 ? marketValue.subtract(net).add(dividends).subtract(fees) : null;
+                result.get(entry.getKey()).add(new PortfolioEvolutionResponse.Point(date,net,marketValue,gainLoss,dividends,fees,missing,estimated,complete));
             }
         }
         return new PortfolioEvolutionResponse(from,to,result.entrySet().stream().map(e->new PortfolioEvolutionResponse.Series(e.getKey(),e.getValue())).toList(),List.copyOf(warnings));

@@ -8,9 +8,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 public class WebAppController {
     public static final String ASSET_DETAIL_ROUTE = "/portfolio/{assetId:[0-9]+}";
     public static final String[] ROUTES = {"/", "/login", "/register", "/verify-email", "/security", "/dashboard", "/portfolio", "/transactions",
-            "/analysis", "/evolution", "/backup", "/watchlist", "/planning", "/contributions", "/market-status", "/import"};
+            "/analysis", "/evolution", "/backup", "/watchlist", "/planning", "/contributions", "/market-status", "/import", "/wealth", "/wealth/accounts"};
 
     @GetMapping({"/", "/login", "/register", "/verify-email", "/security", "/dashboard", "/portfolio", "/transactions", "/analysis", "/evolution",
-            "/backup", "/watchlist", "/planning", "/contributions", "/market-status", "/import", ASSET_DETAIL_ROUTE})
+            "/backup", "/watchlist", "/planning", "/contributions", "/market-status", "/import", "/wealth", "/wealth/accounts", ASSET_DETAIL_ROUTE})
     public String index() { return "forward:/index.html"; }
 }

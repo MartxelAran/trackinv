@@ -1,4 +1,9 @@
-import { Archive, ChartNoAxesCombined, FilePlus2, LayoutDashboard, ShieldCheck, Target, Wallet } from 'lucide-react'
+import { Archive, ChartNoAxesCombined, FilePlus2, Landmark, LayoutDashboard, ShieldCheck, Target, Wallet } from 'lucide-react'
+
+export const wealthSection = { label: 'Patrimonio', path: '/wealth', icon: Landmark, pages: [
+  { label: 'Vista general', path: '/wealth' },
+  { label: 'Cuentas', path: '/wealth/accounts' },
+] }
 
 export const navigation = [
   { label: 'Resumen', path: '/dashboard', icon: LayoutDashboard, pages: [] },
@@ -7,6 +12,7 @@ export const navigation = [
     { label: 'Operaciones', path: '/transactions' },
     { label: 'Seguimiento', path: '/watchlist' },
   ] },
+  wealthSection,
   { label: 'Rendimiento', path: '/analysis', icon: ChartNoAxesCombined, pages: [
     { label: 'Análisis', path: '/analysis' },
     { label: 'Evolución', path: '/evolution' },

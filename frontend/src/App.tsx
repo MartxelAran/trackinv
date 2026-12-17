@@ -22,6 +22,8 @@ const MarketStatus = lazy(() => import('./pages/MarketStatus'))
 const Evolution = lazy(() => import('./pages/Evolution'))
 const Backup = lazy(() => import('./pages/Backup'))
 const Watchlist = lazy(() => import('./pages/Watchlist'))
+const Wealth = lazy(() => import('./pages/Wealth'))
+const CashAccounts = lazy(() => import('./pages/CashAccounts'))
 
 function WorkspaceGate({ children }: { children: ReactNode }) {
   const { loading, error, user, retry } = useWorkspace()
@@ -42,6 +44,8 @@ function App() {
           <Route path="/register" element={<Navigate to="/dashboard" replace />} />
           <Route path="/security" element={<Security />} />
           <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/wealth" element={<Wealth />} />
+          <Route path="/wealth/accounts" element={<CashAccounts />} />
           <Route path="/portfolio/:assetId?" element={<Portfolio />} />
           <Route path="/transactions" element={<Transactions />} />
           <Route path="/analysis" element={<Analysis />} />
